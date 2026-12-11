@@ -229,7 +229,9 @@ func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
-	if _service.visible:
+	# A counter takes the keys while it stands open. The frontier panel stays open
+	# in the woods, so there the party walks on and the panel only reads.
+	if _service.visible and not _woods_mode:
 		if key.keycode == KEY_ESCAPE or key.keycode == KEY_BACKSPACE:
 			_close_service()
 			get_viewport().set_input_as_handled()
@@ -328,6 +330,8 @@ func _here_name(cell: Vector2i) -> String:
 ## What the party looks into: a doorstep, a wall, the harbour or more cobbles.
 func _ahead_text() -> String:
 	var next: Vector2i = walker.ahead()
+	if _woods_mode and next == ShadowWoods.RETURN_CELL:
+		return "The way back to town"
 	var door := map.door_at(next)
 	if door >= 0:
 		return String(map.building(door)["name"])

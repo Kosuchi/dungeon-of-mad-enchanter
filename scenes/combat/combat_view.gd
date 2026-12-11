@@ -636,8 +636,10 @@ func _say_strike(attacker: Combatant, result: Dictionary) -> void:
 	match result["degree"]:
 		Check.Degree.CRIT_SUCCESS:
 			message.emit("%s, a critical hit for %d damage." % [head, result["damage"]], MessageLog.Kind.INFO)
+			Sound.play("hit")
 		Check.Degree.SUCCESS:
 			message.emit("%s, a hit for %d damage." % [head, result["damage"]], MessageLog.Kind.INFO)
+			Sound.play("hit")
 		Check.Degree.CRIT_FAIL:
 			message.emit("%s, a fumble." % head, MessageLog.Kind.INFO)
 		_:
@@ -759,7 +761,7 @@ func _refresh() -> void:
 	var outcome := battle.outcome()
 	if outcome != "":
 		_title.text = "The heroes win." if outcome == "victory" else "The party is down."
-		_hint.text = "Keys 1-3 switch mode."
+		_hint.text = "The fight is over."
 		return
 	var actor := battle.encounter.current()
 	_title.text = "Round %d - %s" % [battle.encounter.round, actor.display_name]

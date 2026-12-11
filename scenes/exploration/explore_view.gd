@@ -82,6 +82,8 @@ var _looted := {}
 var _shown_loot := {}
 ## Rooms the party has searched for a hidden cache, keyed the same way.
 var _searched := {}
+## The room props, keyed by cell, so a prop on the party's cell can step aside.
+var _props: Dictionary[Vector2i, Node3D] = {}
 ## The stairs cell that already sent the party to town, so arriving on the stairs
 ## from below does not send it again.
 var _town_sent := Vector2i(-1, -1)
@@ -185,11 +187,13 @@ func _input(event: InputEvent) -> void:
 					_clear_world()
 					_build()
 					_apply("The door opens.")
+					Sound.play("door")
 				DungeonWalker.Step.BLOCKED:
 					_apply("Rock is in the way.")
 				_:
 					_apply()
 					_check_wander()
+					Sound.play("step")
 		KEY_LEFT, KEY_A:
 			_walker.turn_left()
 			_apply()
@@ -247,6 +251,8 @@ func _apply(notice: String = "", narrate := true) -> void:
 	var cell := _walker.cell
 	_camera.position = Vector3(cell.x + 0.5, 0.5, cell.y + 0.5)
 	_camera.rotation = Vector3(0.0, YAW[_walker.facing], 0.0)
+	for spot in _props:
+		_props[spot].visible = spot != cell
 	var text := "Level %d. Cell %d,%d facing %s. %s ahead." % [
 		_level.depth + 1,
 		cell.x,
@@ -294,11 +300,14 @@ func _role_of(room: int) -> int:
 			return DungeonGen.Role.HALL
 
 
+## True when the level gave the room a hoard: a chest stood on its middle.
+func _room_has_chest(room: int) -> bool:
+	return Treasure.has_loot(_role_of(room), _level.seed, room)
+
+
 ## True when the room still holds a hoard the party has not taken.
 func _has_loot(room: int) -> bool:
-	return room >= 0 and not _looted.has(_spot(room)) and Treasure.has_loot(
-		_role_of(room), _level.seed, room
-	)
+	return room >= 0 and not _looted.has(_spot(room)) and _room_has_chest(room)
 
 
 ## The first time the party stands in a room with a hoard, the log says so. A
@@ -332,6 +341,7 @@ func _take_hoard() -> void:
 		save.stash.append(String(path))
 	save.write(town_path)
 	message.emit(String(hoard["reward"]), MessageLog.Kind.SYSTEM)
+	Sound.play("coin")
 	_clear_world()
 	_build()
 	_apply("")
@@ -360,6 +370,7 @@ func _search() -> void:
 		wallet.load_town(town_path)
 		wallet.purse.add(int(result["copper"]))
 		wallet.write(town_path)
+		Sound.play("coin")
 	message.emit(String(result.get("text", "")), MessageLog.Kind.SYSTEM)
 	_apply("", false)
 
@@ -680,12 +691,15 @@ func _build() -> void:
 					_add_wall(cell, step, _wall_material)
 	for room in _level.room_count():
 		var spot := _prop_cell(room)
-		if not _has_loot(room):
+		# A room that was made with a chest keeps its bare middle when the chest is
+		# gone, so a barrel never takes the chest's place.
+		if not _room_has_chest(room):
 			_add_furniture(spot, room)
 		_add_torch(spot)
 
 
 func _clear_world() -> void:
+	_props.clear()
 	for child in _world.get_children():
 		_world.remove_child(child)
 		child.queue_free()
@@ -809,6 +823,7 @@ func _add_furniture(cell: Vector2i, room: int) -> void:
 	var model := _add_model(scene, cell, SKULL_BOX if scene == SKULL_SCENE else MODEL_BOX)
 	# A small turn, so the props do not all face the same way.
 	model.rotation.y = dice.randf_range(-PI / 4.0, PI / 4.0)
+	_props[cell] = model
 
 
 ## A model of the pack on a cell: scaled to fit `box_size` and standing on the floor.

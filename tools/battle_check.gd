@@ -971,7 +971,7 @@ func _run() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(scratch))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(bow_path))
 	_expect(view.get_node("%Title").text == "The heroes win.", "the title says the heroes win")
-	_expect(view.get_node("%Hint").text == "Keys 1-3 switch mode.", "the hint asks for a mode key")
+	_expect(view.get_node("%Hint").text == "The fight is over.", "the hint says the fight is over")
 
 	print("")
 	if _failures == 0:

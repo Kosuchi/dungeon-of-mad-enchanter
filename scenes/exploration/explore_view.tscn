@@ -95,4 +95,4 @@ text = "Dungeon"
 [node name="Legend" type="Label" parent="."]
 layout_mode = 2
 autowrap_mode = 2
-text = "Up arrow or W: step forward. Left and right arrows, A and D: turn 90 degrees. L: look ahead. T: take the room's hoard. F: search the room. R: rest. Down arrow or S: stairs down. U: stairs up. Keys 1-3 switch mode."
+text = "Up arrow or W: step forward. Left and right arrows, A and D: turn 90 degrees. L: look ahead. T: take the room's hoard. F: search the room. R: rest. Down arrow or S: stairs down. U: stairs up."

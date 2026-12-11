@@ -94,22 +94,36 @@ func _toggle_sound() -> void:
 	_refresh()
 
 
-## Steps the window through the sizes the game knows.
+## Steps the window through the sizes the game knows. A full screen gives the
+## window back first, because a full screen ignores a size.
 func _cycle_window() -> void:
 	_size_index = (_size_index + 1) % SIZES.size()
 	_leave_maximized()
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_size(SIZES[_size_index])
 	_refresh()
+	_watch(DisplayServer.WINDOW_MODE_WINDOWED, SIZES[_size_index])
 
 
 ## Switches between the window and the whole screen.
 func _toggle_fullscreen() -> void:
 	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	var want := DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN
 	_leave_maximized()
-	DisplayServer.window_set_mode(
-		DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN
-	)
+	DisplayServer.window_set_mode(want)
 	_refresh()
+	_watch(want, DisplayServer.window_get_size())
+
+
+## A game held in a panel of the editor keeps the window it is given, so the two
+## buttons do nothing there. One frame later, say why.
+func _watch(want_mode: int, want_size: Vector2i) -> void:
+	await get_tree().process_frame
+	var refused := DisplayServer.window_get_mode() != want_mode
+	if not refused and want_mode == DisplayServer.WINDOW_MODE_WINDOWED:
+		refused = DisplayServer.window_get_size() != want_size
+	if refused:
+		_note.text = "The editor holds this window. Turn game embedding off, or run the exported game."
 
 
 ## A maximized window ignores a new size or mode, so it goes back to a plain window

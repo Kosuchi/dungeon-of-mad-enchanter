@@ -8,12 +8,12 @@ extends Control
 
 enum Mode { PARTY, TOWN, EXPLORE }
 
-## The only place that ties a mode to its view, its button, its name and its key.
-## The node paths are unique names, so the child order in the scene never matters.
+## The only place that ties a mode to its view and its name. The node paths are
+## unique names, so the child order in the scene never matters.
 const MODES := {
-	Mode.PARTY: {"view": "%PartyView", "button": "%PartyButton", "name": "Party", "key": KEY_1},
-	Mode.TOWN: {"view": "%TownView", "button": "%TownButton", "name": "Town", "key": KEY_2},
-	Mode.EXPLORE: {"view": "%ExploreView", "button": "%ExploreButton", "name": "Dungeon", "key": KEY_3},
+	Mode.PARTY: {"view": "%PartyView", "name": "Party"},
+	Mode.TOWN: {"view": "%TownView", "name": "Town"},
+	Mode.EXPLORE: {"view": "%ExploreView", "name": "Dungeon"},
 }
 
 var mode: Mode = Mode.PARTY
@@ -29,9 +29,8 @@ var _fighting := false
 
 @onready var _log: MessageLog = %MessageLog
 
-# mode -> Control, mode -> Button. Built in _ready() from MODES.
+# mode -> Control. Built in _ready() from MODES.
 var _views := {}
-var _buttons := {}
 
 
 ## The Dungeon view speaks as soon as it is ready, so this runs before the views.
@@ -50,10 +49,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	for m in MODES:
-		var button: Button = get_node(MODES[m].button)
-		_buttons[m] = button
 		_views[m] = get_node(MODES[m].view)
-		button.pressed.connect(set_mode.bind(m))
 
 	%PartyView.message.connect(_log.add_line)
 	%PartyView.start_requested.connect(_on_start_requested)
@@ -65,7 +61,6 @@ func _ready() -> void:
 	%OptionsView.closed.connect(_close_options)
 
 	_log.add_line("Dungeon of the Mad Enchanter - test build", MessageLog.Kind.SYSTEM)
-	_log.add_line("Press 1-3, or use the buttons, to switch mode.", MessageLog.Kind.INFO)
 	_log.add_line("Press Escape for the options screen.", MessageLog.Kind.INFO)
 	_apply_mode()
 
@@ -135,6 +130,7 @@ func _on_fight_over() -> void:
 		_note_work_done()
 	_fighting = false
 	mode = Mode.EXPLORE
+	Sound.play("won")
 	_apply_mode()
 	_log.add_line("Mode: %s" % MODES[mode].name, MessageLog.Kind.SYSTEM)
 
@@ -150,20 +146,21 @@ func set_mode(new_mode: Mode) -> void:
 func _apply_mode() -> void:
 	for m in MODES:
 		_views[m].visible = not _fighting and not _options_open and m == mode
-		_buttons[m].set_pressed_no_signal(m == mode)
 	%CombatView.visible = _fighting
 	%OptionsView.visible = _options_open
+	# The music follows the screen: a fight has its own, the deep has its own.
+	if _fighting:
+		Sound.music("battle")
+	elif mode == Mode.EXPLORE:
+		Sound.music("dungeon")
+	else:
+		Sound.music("tavern")
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
-	for m in MODES:
-		if MODES[m].key == key.keycode:
-			set_mode(m)
-			get_viewport().set_input_as_handled()
-			return
 	# Escape opens the options screen. The town counter takes Escape first when it
 	# is open, so the counter closes before the screen opens.
 	if key.keycode == KEY_ESCAPE:

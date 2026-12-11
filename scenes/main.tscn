@@ -51,31 +51,6 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Dungeon of the Mad Enchanter"
 
-[node name="Spacer" type="Control" parent="Root/Layout/ModeBar" unique_id=1468210108]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="PartyButton" type="Button" parent="Root/Layout/ModeBar" unique_id=629419751]
-unique_name_in_owner = true
-layout_mode = 2
-focus_mode = 0
-toggle_mode = true
-text = "Party (1)"
-
-[node name="TownButton" type="Button" parent="Root/Layout/ModeBar" unique_id=1225299966]
-unique_name_in_owner = true
-layout_mode = 2
-focus_mode = 0
-toggle_mode = true
-text = "Town (2)"
-
-[node name="ExploreButton" type="Button" parent="Root/Layout/ModeBar" unique_id=359171723]
-unique_name_in_owner = true
-layout_mode = 2
-focus_mode = 0
-toggle_mode = true
-text = "Dungeon (3)"
-
 [node name="ViewStack" type="PanelContainer" parent="Root/Layout" unique_id=1187805260]
 layout_mode = 2
 size_flags_vertical = 3
