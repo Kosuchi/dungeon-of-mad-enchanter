@@ -806,12 +806,14 @@ func _add_furniture(cell: Vector2i, room: int) -> void:
 	if dice.randf() < 0.33:
 		return
 	var scene: PackedScene = PROP_SCENES[dice.randi_range(0, PROP_SCENES.size() - 1)]
-	_add_model(scene, cell, SKULL_BOX if scene == SKULL_SCENE else MODEL_BOX)
+	var model := _add_model(scene, cell, SKULL_BOX if scene == SKULL_SCENE else MODEL_BOX)
+	# A small turn, so the props do not all face the same way.
+	model.rotation.y = dice.randf_range(-PI / 4.0, PI / 4.0)
 
 
 ## A model of the pack on a cell: scaled to fit `box_size` and standing on the floor.
 ## The dungeon has no light, so its materials are made unshaded.
-func _add_model(scene: PackedScene, cell: Vector2i, box_size := MODEL_BOX) -> void:
+func _add_model(scene: PackedScene, cell: Vector2i, box_size := MODEL_BOX) -> Node3D:
 	var model := scene.instantiate() as Node3D
 	_world.add_child(model)
 	var box := _mesh_box(model)
@@ -823,6 +825,7 @@ func _add_model(scene: PackedScene, cell: Vector2i, box_size := MODEL_BOX) -> vo
 	model.scale = Vector3.ONE * scale
 	model.position = Vector3(cell.x + 0.5, -box.position.y * scale, cell.y + 0.5)
 	_unshade(model)
+	return model
 
 
 ## The box round every mesh under a node, in the world.
