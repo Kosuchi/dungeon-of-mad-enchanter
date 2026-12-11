@@ -97,6 +97,7 @@ func _toggle_sound() -> void:
 ## Steps the window through the sizes the game knows.
 func _cycle_window() -> void:
 	_size_index = (_size_index + 1) % SIZES.size()
+	_leave_maximized()
 	DisplayServer.window_set_size(SIZES[_size_index])
 	_refresh()
 
@@ -104,10 +105,18 @@ func _cycle_window() -> void:
 ## Switches between the window and the whole screen.
 func _toggle_fullscreen() -> void:
 	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	_leave_maximized()
 	DisplayServer.window_set_mode(
 		DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN
 	)
 	_refresh()
+
+
+## A maximized window ignores a new size or mode, so it goes back to a plain window
+## first.
+func _leave_maximized() -> void:
+	if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_MAXIMIZED:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 
 
 ## The button labels say what the settings are now.

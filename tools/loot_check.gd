@@ -45,6 +45,10 @@ func _run() -> void:
 	_expect(view._has_loot(room), "the hoard waits for the party")
 	var hoard := Treasure.hoard(0, view._level.seed, room, view._role_of(room))
 	_expect(String(hoard["text"]) != "", "the hoard reads as a line (%s)" % hoard["text"])
+	_expect(
+		String(hoard["reward"]) != "",
+		"the take reads as a reward (%s)" % hoard["reward"],
+	)
 
 	view._take_hoard()
 	var save := TownSave.new()

@@ -30,6 +30,10 @@ const WALL_SHADER := preload("res://scenes/exploration/shaders/stone_wall.gdshad
 const FLOOR_SHADER := preload("res://scenes/exploration/shaders/flagstone.gdshader")
 const DOOR_SHADER := preload("res://scenes/exploration/shaders/door_arch.gdshader")
 const FRAME_SHADER := preload("res://scenes/exploration/shaders/door_frame.gdshader")
+## The chest model from the Quaternius Modular Dungeons Pack (CC0).
+const CHEST_SCENE := preload("res://art/dungeon/chest.glb")
+## How wide the chest stands, in cells. The model is scaled to this width.
+const CHEST_WIDTH := 0.55
 
 @onready var _world: Node3D = %World
 @onready var _camera: Camera3D = %Camera
@@ -303,7 +307,7 @@ func _take_hoard() -> void:
 	for path in hoard["items"]:
 		save.stash.append(String(path))
 	save.write(town_path)
-	message.emit("You take %s." % hoard["text"], MessageLog.Kind.SYSTEM)
+	message.emit(String(hoard["reward"]), MessageLog.Kind.SYSTEM)
 	_clear_world()
 	_build()
 	_apply("")
@@ -686,15 +690,43 @@ func _room_centre(room: int) -> Vector2i:
 	)
 
 
-## A chest on the middle of a room that still holds a hoard.
+## A chest on the middle of a room that still holds a hoard. The model is scaled
+## to the cell and stands on the floor.
 func _add_chest(cell: Vector2i) -> void:
-	var chest := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(0.5, 0.36, 0.36)
-	chest.mesh = box
-	chest.material_override = _prop_material
-	chest.position = Vector3(cell.x + 0.5, 0.18, cell.y + 0.5)
+	var chest := CHEST_SCENE.instantiate() as Node3D
 	_world.add_child(chest)
+	var box := _mesh_box(chest)
+	var scale := CHEST_WIDTH / box.size.x
+	chest.scale = Vector3.ONE * scale
+	chest.position = Vector3(cell.x + 0.5, -box.position.y * scale, cell.y + 0.5)
+	_unshade(chest)
+
+
+## The box round every mesh under a node, in the world.
+func _mesh_box(node: Node) -> AABB:
+	var box := AABB()
+	var first := true
+	for child in node.find_children("*", "MeshInstance3D", true, false):
+		var mesh_node := child as MeshInstance3D
+		var part: AABB = mesh_node.global_transform * mesh_node.mesh.get_aabb()
+		box = part if first else box.merge(part)
+		first = false
+	return box
+
+
+## The dungeon draws with unshaded materials, so the model's own materials are
+## copied into unshaded ones that keep their colour.
+func _unshade(node: Node) -> void:
+	for child in node.find_children("*", "MeshInstance3D", true, false):
+		var mesh_node := child as MeshInstance3D
+		for i in mesh_node.mesh.get_surface_count():
+			var source := mesh_node.mesh.surface_get_material(i) as StandardMaterial3D
+			if source == null:
+				continue
+			var flat := source.duplicate() as StandardMaterial3D
+			flat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			flat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			mesh_node.set_surface_override_material(i, flat)
 
 
 ## The well: a stone ring with dark water in it.

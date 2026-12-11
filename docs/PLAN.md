@@ -871,13 +871,16 @@ adds no armour training to it. Both the party file and the town file are written
 at once, so the roster, the counter and the fight all see the same gear.
 
 **The hoards.**
-Every room of a level can hold a hoard: `Treasure.hoard()` (`core/dungeon/
-treasure.gd`) rolls coin and items from the depth, the level seed and the room, so
-a room pays the same on every visit. Value climbs with depth from a few silver at
-the top to hundreds of gold at the bottom, an item is likelier and dearer the
-deeper the room, and the vault and the master's room pay double. The dungeon view
-draws a chest on the middle of a room that still holds a hoard, the log says what
-it holds, and T takes it into the purse and the bag.
+A chest is rare: most rooms hold nothing. `Treasure.has_loot()` (`core/dungeon/
+treasure.gd`) gives the vault and the master's room a chest every time, a guard
+room or a trader one now and then, and a hall or a trap one rarely. `Treasure.hoard()`
+rolls the coin and the items from the depth, the level seed and the room, so a room
+pays the same on every visit. A chest pays half again the coin of its depth and
+holds at least one item, taken from the dearest quarter of what the depth allows,
+and up to three items deeper down. Value climbs with depth from a few silver at the
+top to hundreds of gold at the bottom, and the vault and the master's room pay
+double. The dungeon view draws a chest on the middle of a room that still holds a
+hoard, the log says what it holds, and T takes it into the purse and the bag.
 
 **M5 — Rules depth and pressure.**
 Recall Knowledge, exploration activities, hazards and traps, AoE templates,
