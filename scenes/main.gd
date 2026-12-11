@@ -19,8 +19,8 @@ const MODES := {
 var mode: Mode = Mode.PARTY
 ## Where the saved game lives. Tests point this at a scratch file.
 var game_path := GameSave.PATH
-## True while the camp screen holds the game.
-var _camp_open := false
+## True while the options screen holds the game.
+var _options_open := false
 ## The room the party is fighting in, or -1 when no fight came from the dungeon.
 var _fight_room := -1
 ## True while a fight holds the screen. The fight always comes from the Dungeon, so
@@ -58,14 +58,15 @@ func _ready() -> void:
 	%PartyView.message.connect(_log.add_line)
 	%PartyView.start_requested.connect(_on_start_requested)
 	%PartyView.load_requested.connect(_on_load_requested)
-	%CampView.rest_requested.connect(_camp_rest)
-	%CampView.save_requested.connect(_save_game)
-	%CampView.load_requested.connect(_load_game)
-	%CampView.quit_requested.connect(_quit_game)
-	%CampView.closed.connect(_close_camp)
+	%OptionsView.rest_requested.connect(_options_rest)
+	%OptionsView.save_requested.connect(_save_game)
+	%OptionsView.load_requested.connect(_load_game)
+	%OptionsView.quit_requested.connect(_quit_game)
+	%OptionsView.closed.connect(_close_options)
 
 	_log.add_line("Dungeon of the Mad Enchanter - test build", MessageLog.Kind.SYSTEM)
 	_log.add_line("Press 1-3, or use the buttons, to switch mode.", MessageLog.Kind.INFO)
+	_log.add_line("Press Escape for the options screen.", MessageLog.Kind.INFO)
 	_apply_mode()
 
 
@@ -139,7 +140,7 @@ func _on_fight_over() -> void:
 
 
 func set_mode(new_mode: Mode) -> void:
-	if _fighting or _camp_open or new_mode == mode:
+	if _fighting or _options_open or new_mode == mode:
 		return
 	mode = new_mode
 	_apply_mode()
@@ -148,10 +149,10 @@ func set_mode(new_mode: Mode) -> void:
 
 func _apply_mode() -> void:
 	for m in MODES:
-		_views[m].visible = not _fighting and not _camp_open and m == mode
+		_views[m].visible = not _fighting and not _options_open and m == mode
 		_buttons[m].set_pressed_no_signal(m == mode)
 	%CombatView.visible = _fighting
-	%CampView.visible = _camp_open
+	%OptionsView.visible = _options_open
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -163,44 +164,42 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			set_mode(m)
 			get_viewport().set_input_as_handled()
 			return
-	if key.keycode == KEY_C:
-		_open_camp()
+	# Escape opens the options screen. The town counter takes Escape first when it
+	# is open, so the counter closes before the screen opens.
+	if key.keycode == KEY_ESCAPE:
+		_open_options()
 		get_viewport().set_input_as_handled()
 
 
-## The camp screen: the party rests, saves, loads, quits and sets the game.
-func _open_camp() -> void:
-	if _camp_open or _fighting:
+## The options screen: sound, window, save, load, quit and a rest where the party
+## can sleep. Escape opens it, and it closes itself on Escape.
+func _open_options() -> void:
+	if _options_open or _fighting:
 		return
-	if mode == Mode.EXPLORE:
-		if not get_node("%ExploreView").can_rest():
-			_log.add_line("There is no safe place to camp here.", MessageLog.Kind.INFO)
-			return
-		%CampView.open(true)
-	elif mode == Mode.TOWN:
-		if not get_node("%TownView")._woods_mode:
-			_log.add_line("The party camps in the woods, or at rest in the dungeon.", MessageLog.Kind.INFO)
-			return
-		%CampView.open(false)
-	else:
+	# Before a game runs the screen still sets the sound and the window, but it
+	# cannot save or load, and the party is not camping yet.
+	var running := mode != Mode.PARTY
+	# The party may sleep only where it is safe: in a cleared room of the dungeon.
+	var can_rest: bool = mode == Mode.EXPLORE and get_node("%ExploreView").can_rest()
+	%OptionsView.open(can_rest, running)
+	_options_open = true
+	_apply_mode()
+	if not running:
 		_log.add_line("The game has not started yet.", MessageLog.Kind.INFO)
+
+
+func _close_options() -> void:
+	if not _options_open:
 		return
-	_camp_open = true
+	_options_open = false
 	_apply_mode()
 
 
-func _close_camp() -> void:
-	if not _camp_open:
-		return
-	_camp_open = false
-	_apply_mode()
-
-
-## The Rest button of the camp screen: the party sleeps where it stands.
-func _camp_rest() -> void:
+## The Rest button: the party sleeps where it stands.
+func _options_rest() -> void:
 	if mode != Mode.EXPLORE:
 		return
-	%CampView.say(String(get_node("%ExploreView")._rest()))
+	%OptionsView.say(String(get_node("%ExploreView")._rest()))
 
 
 ## Saves the party's place, its town and its frontier in the saved game file.
@@ -219,21 +218,21 @@ func _save_game() -> void:
 	wallet.load_town(%PartyView.town_path)
 	state["town"] = wallet.data()
 	if GameSave.save_game(state, game_path):
-		%CampView.say("The game is saved.")
+		%OptionsView.say("The game is saved.")
 		_log.add_line("The game is saved.", MessageLog.Kind.SYSTEM)
 	else:
-		%CampView.say("The game could not be saved.")
+		%OptionsView.say("The game could not be saved.")
 
 
-## Loads the saved game at the camp screen, and stays in the camp when it fails.
+## Loads the saved game at the options screen, and stays on the screen when it fails.
 func _load_game() -> void:
 	var save := GameSave.new()
 	save.load_game(game_path)
 	if save.status != GameSave.Status.OK:
-		%CampView.say(save.reason())
+		%OptionsView.say(save.reason())
 		return
 	if not _resume(save.state):
-		%CampView.say("The saved place cannot be opened. The game you had is kept.")
+		%OptionsView.say("The saved place cannot be opened. The game you had is kept.")
 		return
 	_log.add_line("The game is loaded.", MessageLog.Kind.SYSTEM)
 
@@ -250,7 +249,7 @@ func _on_load_requested() -> void:
 
 
 ## Opens the world a saved game describes: the town, or the dungeon room the
-## party camped in. The save holds the party, the purse, the bag and the frontier
+## party saved in. The save holds the party, the purse, the bag and the frontier
 ## as they were, so they are written back first, and the views then read them.
 func _resume(state: Dictionary) -> bool:
 	var party_path: String = %PartyView.save_path
@@ -286,7 +285,7 @@ func _resume(state: Dictionary) -> bool:
 	if not GameSave.write_files(SaveGame.data_text(members), wallet.text(), party_path, town_path):
 		_log.add_line("The party files cannot be written. The game you had is kept.", MessageLog.Kind.WARN)
 		return false
-	_camp_open = false
+	_options_open = false
 	if saved_mode == "dungeon":
 		if not get_node("%ExploreView").resume(state):
 			return false

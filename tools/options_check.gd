@@ -1,17 +1,17 @@
 extends SceneTree
-## Headless test: the camp screen and the saved game (PLAN.md, 6.5).
+## Headless test: the options screen and the saved game (PLAN.md, 6.5).
 ##
 ## Run from the project folder:
-##   godot --headless --script res://tools/camp_check.gd
+##   godot --headless --script res://tools/options_check.gd
 ##
-## It camps in the Entry Hall, rests, saves, walks away, loads the save back,
-## changes the sound and the window, camps in the woods, and loads a game from the
-## creation screen. Exit code 0 = pass, 1 = at least one wrong result.
+## It opens the screen in the Entry Hall, rests, saves, walks away, loads the save
+## back, changes the sound and the window, opens it in the woods, and loads a game
+## from the creation screen. Exit code 0 = pass, 1 = at least one wrong result.
 
 const MAIN := preload("res://scenes/main.tscn")
-const PARTY := "user://camp_check_party.json"
-const TOWN := "user://camp_check_town.json"
-const GAME := "user://camp_check_game.json"
+const PARTY := "user://options_check_party.json"
+const TOWN := "user://options_check_town.json"
+const GAME := "user://options_check_game.json"
 ## An item file the bag can hold, so the save and the load have one to keep.
 const ITEM := "res://content/items/acid_flask.tres"
 
@@ -21,7 +21,7 @@ var _main: Node
 var _explore: Node
 var _town: Node
 var _party: Node
-var _camp: Node
+var _options: Node
 
 
 func _process(_delta: float) -> bool:
@@ -60,47 +60,47 @@ func _run() -> void:
 	_explore = _main.get_node("%ExploreView")
 	_town = _main.get_node("%TownView")
 	_party = _main.get_node("%PartyView")
-	_camp = _main.get_node("%CampView")
+	_options = _main.get_node("%OptionsView")
 	await process_frame
 
-	# The camp opens in the Entry Hall, where the party can sleep.
+	# The screen opens in the Entry Hall, where the party can sleep.
 	_main.set_mode(_main.Mode.EXPLORE)
 	_explore._enter(0, false)
-	_expect(_explore.can_rest(), "the Entry Hall is a safe place to camp")
-	_main._open_camp()
-	expect_camp(true, "the camp opens in the dungeon")
-	expect_hidden(true, "the dungeon hides under the camp")
-	_expect(_camp.get_node("%RestButton").visible, "the dungeon camp offers a rest")
+	_expect(_explore.can_rest(), "the Entry Hall is a safe place to rest")
+	_main._open_options()
+	expect_options(true, "the options screen opens in the dungeon")
+	expect_hidden(true, "the dungeon hides under the screen")
+	_expect(_options.get_node("%RestButton").visible, "the screen offers a rest")
 
-	# Rest in the camp: the wounds go and the note says so.
+	# Rest on the screen: the wounds go and the note says so.
 	_damage(6)
-	_camp.get_node("%RestButton").pressed.emit()
-	_int(_damage_now(), 0, "the camp rest heals the party")
-	_expect(String(_camp.get_node("%Note").text).contains("rests"), "the camp says the party rests")
+	_options.get_node("%RestButton").pressed.emit()
+	_int(_damage_now(), 0, "the screen rest heals the party")
+	_expect(String(_options.get_node("%Note").text).contains("rests"), "the screen says the party rests")
 
 	# Sound and window settings change and say what they are.
 	var sound_before := AudioServer.is_bus_mute(0)
-	_camp.get_node("%SoundButton").pressed.emit()
+	_options.get_node("%SoundButton").pressed.emit()
 	_expect(AudioServer.is_bus_mute(0) != sound_before, "the sound button mutes the game")
-	_expect(String(_camp.get_node("%SoundButton").text).contains("Sound:"), "the sound button says its state")
-	var window_before := String(_camp.get_node("%WindowButton").text)
-	_camp.get_node("%WindowButton").pressed.emit()
-	_expect(String(_camp.get_node("%WindowButton").text) != window_before, "the window button steps the size")
-	_camp.get_node("%FullButton").pressed.emit()
-	_expect(String(_camp.get_node("%FullButton").text).contains("Fullscreen:"), "the fullscreen button says its state")
-	_camp.get_node("%SoundButton").pressed.emit()
+	_expect(String(_options.get_node("%SoundButton").text).contains("Sound:"), "the sound button says its state")
+	var window_before := String(_options.get_node("%WindowButton").text)
+	_options.get_node("%WindowButton").pressed.emit()
+	_expect(String(_options.get_node("%WindowButton").text) != window_before, "the window button steps the size")
+	_options.get_node("%FullButton").pressed.emit()
+	_expect(String(_options.get_node("%FullButton").text).contains("Fullscreen:"), "the fullscreen button says its state")
+	_options.get_node("%SoundButton").pressed.emit()
 
 	# The party and the town as the save must hold them.
 	_write_party(500, 3)
 	_write_wallet(1234, [ITEM], ["palisade"], 3)
 
-	# Save from the camp: the file holds the dungeon, the depth, the cell and what
+	# Save from the screen: the file holds the dungeon, the depth, the cell and what
 	# the party has done there.
 	_explore._cleared["0:1"] = true
 	_explore._searched["0:1"] = true
 	var cell: Vector2i = _explore._walker.cell
-	_camp.get_node("%SaveButton").pressed.emit()
-	_expect(GameSave.exists(GAME), "the camp writes the saved game")
+	_options.get_node("%SaveButton").pressed.emit()
+	_expect(GameSave.exists(GAME), "the screen writes the saved game")
 	var save := GameSave.new()
 	save.load_game(GAME)
 	_expect(save.status == GameSave.Status.OK, "the saved game is accepted")
@@ -112,9 +112,9 @@ func _run() -> void:
 		"the saved game holds the cell",
 	)
 
-	# Close the camp: the dungeon comes back.
-	_camp.get_node("%CloseButton").pressed.emit()
-	expect_camp(false, "the camp closes")
+	# Close the screen: the dungeon comes back.
+	_options.get_node("%CloseButton").pressed.emit()
+	expect_options(false, "the screen closes")
 	expect_hidden(false, "the dungeon comes back")
 
 	# Walk away, then load the save: the party stands where it saved.
@@ -122,20 +122,20 @@ func _run() -> void:
 	_expect(_explore._walker.cell != cell, "the party walked away")
 	_explore._cleared.clear()
 	_explore._searched.clear()
-	_main._open_camp()
-	_camp.get_node("%LoadButton").pressed.emit()
+	_main._open_options()
+	_options.get_node("%LoadButton").pressed.emit()
 	_expect(_explore._walker.cell == cell, "the load puts the party back on its cell")
 	_expect(_main.mode == _main.Mode.EXPLORE, "the load opens the dungeon")
-	expect_camp(false, "the load closes the camp")
+	expect_options(false, "the load closes the screen")
 	_expect(_explore._cleared.has("0:1"), "the load brings the cleared rooms back")
 	_expect(_explore._searched.has("0:1"), "the load brings the searched rooms back")
 
-	# The files changed after the save, at the camp and on the way. The load must
+	# The files changed after the save, on the screen and on the way. The load must
 	# bring the party back as it saved, not as the files look now.
 	_write_party(900, 1)
 	_write_wallet(7, [], [], 0)
-	_main._open_camp()
-	_camp.get_node("%LoadButton").pressed.emit()
+	_main._open_options()
+	_options.get_node("%LoadButton").pressed.emit()
 	var party := SaveGame.new()
 	party.load_party(PARTY)
 	_expect(not party.members.is_empty(), "the party file is back")
@@ -152,7 +152,7 @@ func _run() -> void:
 	_int(purse.day, 3, "the load brings the days of work back")
 	_int(int(purse.stock.get("timber", 0)), 5, "the load brings the store back")
 	_int(int(purse.cart.get("stone", 0)), 2, "the load brings the cart back")
-	_camp.get_node("%CloseButton").pressed.emit()
+	_options.get_node("%CloseButton").pressed.emit()
 
 	# A bad save must not write over the party and the town the player has now.
 	var bad := {
@@ -163,30 +163,50 @@ func _run() -> void:
 		"town": _town_data(),
 	}
 	_expect(GameSave.save_game(bad, GAME), "the bad saved game is written")
-	_main._open_camp()
-	_camp.get_node("%LoadButton").pressed.emit()
-	expect_camp(true, "the camp stays open after a bad place")
+	_main._open_options()
+	_options.get_node("%LoadButton").pressed.emit()
+	expect_options(true, "the screen stays open after a bad place")
 	_int(_party_xp(), 500, "the bad place keeps the party's experience")
 	_int(_copper(), 1234, "the bad place keeps the purse")
-	_expect(String(_camp.get_node("%Note").text).contains("kept"), "the camp says the game is kept")
+	_expect(String(_options.get_node("%Note").text).contains("kept"), "the screen says the game is kept")
 
 	# A save with no party is refused the same way.
 	GameSave.save_game({"mode": "dungeon", "depth": 0, "cell": [0, 0]}, GAME)
-	_camp.get_node("%LoadButton").pressed.emit()
-	expect_camp(true, "the camp stays open when the save has no party")
+	_options.get_node("%LoadButton").pressed.emit()
+	expect_options(true, "the screen stays open when the save has no party")
 	_int(_party_xp(), 500, "a save with no party keeps the party")
 	_int(_copper(), 1234, "a save with no party keeps the purse")
-	_camp.get_node("%CloseButton").pressed.emit()
-	_camp.get_node("%CloseButton").pressed.emit()
+	_options.get_node("%CloseButton").pressed.emit()
+	_options.get_node("%CloseButton").pressed.emit()
 
-	# The camp in the woods: no rest there, but save and the settings work.
+	# The screen in the woods: no rest there, but save and the settings work.
 	_main.set_mode(_main.Mode.TOWN)
 	_town._enter_woods()
-	_main._open_camp()
-	expect_camp(true, "the camp opens in the clearing")
-	_expect(not _camp.get_node("%RestButton").visible, "the clearing camp has no rest button")
-	_camp.get_node("%SaveButton").pressed.emit()
-	_camp.get_node("%CloseButton").pressed.emit()
+	_main._open_options()
+	expect_options(true, "the options screen opens in the clearing")
+	_expect(not _options.get_node("%RestButton").visible, "the clearing screen has no rest button")
+	_options.get_node("%SaveButton").pressed.emit()
+	_options.get_node("%CloseButton").pressed.emit()
+
+	# Escape opens the screen from the town street too, where the party cannot rest.
+	_town._enter_town()
+	_main._unhandled_key_input(_key_event(KEY_ESCAPE))
+	expect_options(true, "Escape opens the screen in the town street")
+	_expect(not _options.get_node("%RestButton").visible, "the town street offers no rest")
+	_options._input(_key_event(KEY_ESCAPE))
+	expect_options(false, "Escape closes the screen")
+	_main._unhandled_key_input(_key_event(KEY_C))
+	expect_options(false, "C no longer opens the screen")
+
+	# Escape on the creation screen: the settings are there, save and load are not.
+	_main.set_mode(_main.Mode.PARTY)
+	_main._unhandled_key_input(_key_event(KEY_ESCAPE))
+	expect_options(true, "Escape opens the screen on the creation screen")
+	_expect(_options.get_node("%SaveButton").disabled, "the creation screen offers no save")
+	_expect(_options.get_node("%LoadButton").disabled, "the creation screen offers no load")
+	_expect(not _options.get_node("%RestButton").visible, "the creation screen offers no rest")
+	_options._input(_key_event(KEY_ESCAPE))
+	expect_options(false, "Escape closes the screen on the creation screen")
 
 	# The creation screen loads the saved game.
 	_main.set_mode(_main.Mode.PARTY)
@@ -204,7 +224,7 @@ func _run() -> void:
 			SaveGame.data_text(SaveGame.from_data(_party_data())),
 			_town_data_text(),
 			PARTY,
-			"user://camp_check_nowhere/town.json",
+			"user://options_check_nowhere/town.json",
 		),
 		"a pair write with a bad town path fails",
 	)
@@ -227,10 +247,10 @@ func _run() -> void:
 	_clear()
 	print("")
 	if _failures == 0:
-		print("CAMP CHECK PASSED")
+		print("OPTIONS CHECK PASSED")
 		quit(0)
 	else:
-		print("CAMP CHECK FAILED: %d problem(s)" % _failures)
+		print("OPTIONS CHECK FAILED: %d problem(s)" % _failures)
 		quit(1)
 
 
@@ -243,6 +263,13 @@ func _make_party() -> Array[Character]:
 	for i in 2:
 		heroes.append(builder.add(ancestry, null, job, "Hero %d" % (i + 1), weapon))
 	return heroes
+
+
+func _key_event(code: Key) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	return event
 
 
 func _damage(amount: int) -> void:
@@ -334,8 +361,8 @@ func _damage_now() -> int:
 	return worst
 
 
-func expect_camp(want: bool, label: String) -> void:
-	_expect(_camp.visible == want, "%s (%s)" % [label, "shown" if want else "hidden"])
+func expect_options(want: bool, label: String) -> void:
+	_expect(_options.visible == want, "%s (%s)" % [label, "shown" if want else "hidden"])
 
 
 func expect_hidden(explore_hidden: bool, label: String) -> void:

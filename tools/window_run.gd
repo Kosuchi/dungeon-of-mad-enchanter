@@ -203,12 +203,12 @@ func _woods_phase() -> void:
 		"all six buildings stand",
 	)
 	await _shot("woods")
-	# Camping in the clearing: save, load and the settings are there.
-	_main._open_camp()
+	# In the clearing: the options screen saves, loads and sets the game.
+	_main._open_options()
 	await _frames(3)
-	_expect(_main.get_node("%CampView").visible, "the party camps in the clearing")
-	await _shot("camp_woods")
-	_main.get_node("%CampView").get_node("%CloseButton").pressed.emit()
+	_expect(_main.get_node("%OptionsView").visible, "the options screen opens in the clearing")
+	await _shot("options_woods")
+	_main.get_node("%OptionsView").get_node("%CloseButton").pressed.emit()
 	await _frames(3)
 	_stand_at(ShadowWoods.RETURN_CELL)
 	await _frames(2)
@@ -223,21 +223,21 @@ func _dungeon_phase() -> void:
 	_expect(_explore._level.depth == 0, "the party lands on the first level")
 	await _shot("dungeon")
 
-	# Camp in the first safe room: the camp screen rests and saves the game.
+	# In the first safe room: the options screen rests and saves the game.
 	var first: Vector2i = DungeonLevel._centre(_explore._level.rooms[0])
-	var camp_reached: bool = await _walk_to(first)
-	_expect(camp_reached and _explore.can_rest(), "the first room is safe to camp in")
-	_main._open_camp()
+	var options_reached: bool = await _walk_to(first)
+	_expect(options_reached and _explore.can_rest(), "the first room is safe to rest in")
+	_main._open_options()
 	await _frames(3)
-	var camp: Node = _main.get_node("%CampView")
-	_expect(camp.visible, "C opens the camp in the dungeon")
-	await _shot("camp")
-	camp.get_node("%SaveButton").pressed.emit()
+	var options: Node = _main.get_node("%OptionsView")
+	_expect(options.visible, "Escape opens the options screen in the dungeon")
+	await _shot("options")
+	options.get_node("%SaveButton").pressed.emit()
 	await _frames(2)
-	_expect(GameSave.exists(GAME), "the camp saves the game")
-	camp.get_node("%CloseButton").pressed.emit()
+	_expect(GameSave.exists(GAME), "the options screen saves the game")
+	options.get_node("%CloseButton").pressed.emit()
 	await _frames(3)
-	_expect(not camp.visible, "the camp closes and the dungeon comes back")
+	_expect(not options.visible, "the screen closes and the dungeon comes back")
 
 	_explore.wander_chance = 0.06
 	await _visit_level()

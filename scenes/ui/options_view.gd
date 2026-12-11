@@ -1,8 +1,8 @@
 extends Control
-## The camp screen: the party rests, saves, loads, quits, and sets its sound and
+## The options screen: the party rests, saves, loads, quits, and sets its sound and
 ## its window (PLAN.md, 6.5).
 ##
-## It shows over the game while the party camps in a safe room or in the clearing.
+## It shows over the game when the player presses Escape.
 ## The root scene opens and closes it; the screen only says what the player chose.
 
 signal rest_requested
@@ -20,13 +20,14 @@ const SIZES := [
 	Vector2i(1920, 1080),
 ]
 
-## True when the party camps in the dungeon, where it can rest. The clearing has
-## the lodge, so it shows no Rest button.
+## True when the party can rest where it stands.
 var _can_rest := true
 var _size_index := 2
 
 @onready var _note: Label = %Note
 @onready var _rest: Button = %RestButton
+@onready var _save: Button = %SaveButton
+@onready var _load: Button = %LoadButton
 @onready var _sound: Button = %SoundButton
 @onready var _window: Button = %WindowButton
 @onready var _full: Button = %FullButton
@@ -45,13 +46,20 @@ func _ready() -> void:
 	_refresh()
 
 
-## Shows the camp. `can_rest` is true in the dungeon, where the party can sleep.
-func open(can_rest: bool) -> void:
+## Shows the options screen. `can_rest` is true where the party can sleep, and
+## `can_save` is false before a game is running.
+func open(can_rest: bool, can_save: bool) -> void:
 	_can_rest = can_rest
 	_match_window()
 	visible = true
 	_rest.visible = can_rest
-	_note.text = "The party camps in the dungeon." if can_rest else "The party camps in the clearing."
+	_save.disabled = not can_save
+	_load.disabled = not can_save
+	_note.text = "Escape closes this screen."
+	if can_rest:
+		_note.text = "The party camps here."
+	elif not can_save:
+		_note.text = "Start a game to save or load."
 	_refresh()
 
 

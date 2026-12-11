@@ -42,7 +42,7 @@ func load_game(path: String = PATH) -> void:
 	status = Status.OK
 
 
-## Plain words for the camp note. Empty when the load was fine.
+## Plain words for the options note. Empty when the load was fine.
 func reason() -> String:
 	match status:
 		Status.MISSING:

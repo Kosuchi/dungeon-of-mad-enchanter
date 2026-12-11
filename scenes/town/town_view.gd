@@ -186,7 +186,7 @@ func snapshot() -> Dictionary:
 	}
 
 
-## True when the state gives a town cell or a woods cell to stand on. The camp
+## True when the state gives a town cell or a woods cell to stand on. The options
 ## screen checks it before a load writes over the party and the town files.
 func can_resume(state: Dictionary) -> bool:
 	var value = state.get("cell", [])

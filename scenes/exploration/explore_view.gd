@@ -346,7 +346,7 @@ func can_rest() -> bool:
 
 ## Resting: a room with no foe left is safe, and the party heals to full there.
 ## Free and repeatable, so one bad fight does not end the whole trip. Returns the
-## line it speaks, which the camp screen shows when it calls the rest.
+## line it speaks, which the options screen shows when it calls the rest.
 func _rest() -> String:
 	var room := _level.room_at(_walker.cell)
 	if room < 0:
@@ -376,7 +376,7 @@ func _rest() -> String:
 
 
 ## The party's place and what it has done there, as plain values for the saved
-## game file. The camp screen calls it when the player saves.
+## game file. The options screen calls it when the player saves.
 func snapshot() -> Dictionary:
 	var came := {}
 	for depth in _came_from:
@@ -395,7 +395,7 @@ func snapshot() -> Dictionary:
 	}
 
 
-## True when the state describes a dungeon room this game can open. The camp
+## True when the state describes a dungeon room this game can open. The options
 ## screen checks it before a load writes over the party and the town files.
 func can_resume(state: Dictionary) -> bool:
 	var depth := int(state.get("depth", -1))
