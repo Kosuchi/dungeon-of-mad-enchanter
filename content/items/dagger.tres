@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+display_name = "Dagger"
+damage = "1d4"
+price_cp = 20
+description = "A short blade a rogue can hide in a sleeve."
+bulk = 0.1
+finesse = true

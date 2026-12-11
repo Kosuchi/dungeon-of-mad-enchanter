@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EncounterData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/data/encounter_data.gd" id="1_encounter"]
+[ext_resource type="Resource" path="res://content/creatures/alchemist_simulacrum.tres" id="2_copy"]
+[ext_resource type="Resource" path="res://content/creatures/wraith.tres" id="3_wraith"]
+[ext_resource type="Resource" path="res://content/creatures/ogre_warrior.tres" id="4_ogre"]
+[ext_resource type="Resource" path="res://content/creatures/ghoul.tres" id="5_ghoul"]
+
+[resource]
+script = ExtResource("1_encounter")
+line = "The hall is full. The Simulacrum keeps a court of the deep's worst, and all of it turns."
+battle_shape = PackedStringArray("##########", "#........#", "#..####..#", "#........#", "#........#", "####D#####")
+creatures = [ExtResource("2_copy"), ExtResource("3_wraith"), ExtResource("4_ogre"), ExtResource("5_ghoul")]

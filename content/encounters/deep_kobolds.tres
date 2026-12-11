@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="EncounterData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/data/encounter_data.gd" id="1_encounter"]
+[ext_resource type="Resource" path="res://content/creatures/kobold_warrior.tres" id="2_kobold"]
+
+[resource]
+script = ExtResource("1_encounter")
+line = "Kobold spears come out of the dark."
+creatures = [ExtResource("2_kobold"), ExtResource("2_kobold"), ExtResource("2_kobold")]
+battle_shape = PackedStringArray("#########", "#.......#", "#..###..#", "#.......#", "####D####")

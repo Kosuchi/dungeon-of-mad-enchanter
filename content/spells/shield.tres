@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/spell_data.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+display_name = "Shield"
+rank = 0
+traditions = ["arcane", "divine", "occult"]
+actions = 1
+defense = ""
+range_cells = 1
+buffs = true
+buff_ac = 1
+description = "A shield of force on the caster. One action, and +1 armour class until the fight ends."

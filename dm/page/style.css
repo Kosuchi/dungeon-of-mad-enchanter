@@ -1,0 +1,115 @@
+body {
+  background: #14161a;
+  color: #d8d3c4;
+  font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
+  margin: 0 auto;
+  max-width: 760px;
+  padding: 20px;
+}
+
+h1 {
+  font-size: 22px;
+  letter-spacing: 1px;
+  margin: 0 0 16px;
+}
+
+h2 {
+  font-size: 13px;
+  letter-spacing: 1px;
+  margin: 0 0 8px;
+  text-transform: uppercase;
+  color: #8b8574;
+}
+
+.panel {
+  border: 1px solid #2c3039;
+  border-radius: 6px;
+  margin-bottom: 14px;
+  padding: 12px;
+}
+
+p {
+  margin: 0 0 6px;
+}
+
+.suggest {
+  color: #c8b273;
+}
+
+.model {
+  max-width: 100%;
+}
+
+.note {
+  color: #8b8574;
+  margin-top: 8px;
+}
+
+.code {
+  color: #c8b273;
+  font-weight: 600;
+}
+
+input, select, button {
+  background: #1d2027;
+  border: 1px solid #353a45;
+  border-radius: 4px;
+  color: inherit;
+  font: inherit;
+  padding: 6px 8px;
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.tab.on {
+  border-color: #c8b273;
+  color: #c8b273;
+}
+
+.players {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.players li {
+  color: #8b8574;
+  padding: 2px 0;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  align-items: center;
+}
+
+.action {
+  flex: 1;
+}
+
+.story {
+  max-height: 260px;
+  min-height: 90px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
+button {
+  cursor: pointer;
+  padding: 8px 18px;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.status {
+  color: #8b8574;
+  margin-left: 10px;
+}

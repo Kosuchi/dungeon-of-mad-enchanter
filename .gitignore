@@ -1,0 +1,14 @@
+# Godot 4 cache
+.godot/
+
+# Pictures the picture tools write
+screenshots/
+
+# The DM helper downloads its own program here
+dm/runtime/
+__pycache__/
+
+# Tool and chat files, and the local MCP token
+.agents/
+.cloud-attachments/
+.freebuff/

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/spell_data.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+display_name = "Fireball"
+rank = 3
+traditions = ["arcane", "primal"]
+actions = 3
+defense = "reflex"
+range_cells = 6
+damage = "6d6"
+heighten_dice = 1
+area = "burst"
+area_cells = 2
+description = "A ball of flame, two cells wide, at a cell within 30 feet. Every foe in it rolls a basic Reflex save against the spell DC: half damage on a success, none on a critical success, double on a critical failure."

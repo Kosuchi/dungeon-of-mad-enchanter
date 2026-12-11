@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/spell_data.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+display_name = "Daze"
+rank = 0
+traditions = ["arcane", "divine", "occult"]
+actions = 2
+defense = "will"
+range_cells = 6
+damage = "1d6"
+heighten_dice = 1
+description = "A blow to the mind. A basic Will save against the spell DC: half damage on a success, none on a critical success. One more die every two levels."

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="EncounterData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/data/encounter_data.gd" id="1_encounter"]
+[ext_resource type="Resource" path="res://content/creatures/giant_centipede.tres" id="2_centipede"]
+
+[resource]
+script = ExtResource("1_encounter")
+line = "Centipedes pour out of the flour sacks."
+creatures = [ExtResource("2_centipede"), ExtResource("2_centipede"), ExtResource("2_centipede")]
+battle_shape = PackedStringArray("##########", "#........#", "#.##.##..#", "#........#", "#........#", "#A########")

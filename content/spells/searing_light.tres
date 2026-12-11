@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/spell_data.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+display_name = "Searing Light"
+rank = 3
+traditions = ["divine"]
+actions = 2
+defense = "ac"
+range_cells = 6
+damage = "5d6"
+add_modifier = true
+heighten_dice = 1
+description = "A shaft of light at one foe within 30 feet. A spell attack against the armour class, then 5d6 fire damage plus the spellcasting modifier. A critical hit doubles it."

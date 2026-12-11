@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="RoomData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/data/room_data.gd" id="1_room"]
+[ext_resource type="Resource" path="res://content/encounters/guard_room.tres" id="2_encounter"]
+
+[resource]
+script = ExtResource("1_room")
+display_name = "Guard Room"
+text = "Empty weapon racks and a sour smell."
+encounter = ExtResource("2_encounter")

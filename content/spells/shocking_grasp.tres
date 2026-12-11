@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/spell_data.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+display_name = "Shocking Grasp"
+rank = 1
+traditions = ["arcane"]
+actions = 2
+defense = "ac"
+range_cells = 1
+damage = "1d12"
+add_modifier = true
+description = "A spark on a foe beside the caster. A spell attack against the armour class, then 1d12 electricity damage plus the spellcasting modifier. A critical hit doubles it."

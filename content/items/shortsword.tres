@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+display_name = "Shortsword"
+damage = "1d6"
+price_cp = 90
+description = "Short, quick, and easy to swing in a tight passage."
+bulk = 1.0
+finesse = true

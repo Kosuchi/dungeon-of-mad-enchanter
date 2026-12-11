@@ -1,0 +1,53 @@
+Battle icons in this folder come from Crawl Stone Soup tiles, packaged at
+https://github.com/crawl/tiles (release "Nov-2015").
+
+The tiles are released under Creative Commons Zero (CC0):
+http://creativecommons.org/publicdomain/zero/1.0/
+See README.md and ARTISTS.md in that repository.
+
+Every tile used here was checked against TILES_UNDER_UNKNOWN_LICENSE.md and is not
+on that list. Tiles that are on the list, such as "mon/orc.png", are not used.
+
+The hero pictures are built from three tiles on top of each other: a body, a full
+outfit, then a weapon.
+
+  hero_1.png  player/base/human_m.png + player/body/boromir.png + player/hand1/sword_three.png
+  hero_2.png  player/base/human_f.png + player/body/aragorn.png + player/hand1/sword_three.png
+  hero_3.png  player/base/dwarf_m.png + player/body/boromir.png + player/hand1/sword_three.png
+  hero_4.png  player/base/elf_m.png  + player/body/arwen.png   + player/hand1/long_sword_slant.png
+  goblin.png  mon/goblin.png
+
+The Kenney "Tiny Dungeon" pictures that were here before are gone.
+
+The monster pictures in art/battle/monsters/ also come from that repository, and
+each one was checked against TILES_UNDER_UNKNOWN_LICENSE.md:
+
+  rat.png        releases/Ancient/Oct-5-2010/dc-mon/animals/grey_rat.png
+  centipede.png  releases/Ancient/Oct-5-2010/dc-mon/animals/giant_centipede.png
+  bat.png        releases/Nov-2015/mon/animals/bat.png
+  zombie.png     releases/Nov-2015/mon/undead/bog_body.png
+  ooze.png       releases/Nov-2015/mon/amorphous/ooze.png
+  statue.png     releases/Nov-2015/mon/nonliving/guardian_golem.png
+  homunculus.png releases/Nov-2015/mon/nonliving/flesh_golem.png
+  skeleton.png   releases/Nov-2015/mon/undead/skeletons/skeleton_humanoid_small.png
+  goblin.png     a copy of the goblin above, so every monster sits in one folder
+
+The battlefield tiles in art/battle/dungeon/ come from the same repository and were
+checked against TILES_UNDER_UNKNOWN_LICENSE.md as well:
+
+  wall.png       releases/Nov-2015/dngn/wall/brick_gray0.png
+  door.png       releases/Nov-2015/dngn/doors/closed_door.png
+  arch.png       releases/Nov-2015/dngn/doors/open_door.png
+
+More monster tiles, added with the deep levels (same release, same CC0):
+
+  spider.png    mon/animals/spider.png
+  ghoul.png     mon/undead/ghoul.png
+  kobold.png    mon/kobold.png
+  hobgoblin.png mon/hobgoblin.png
+  ogre.png      mon/ogre.png
+  wraith.png    mon/undead/shadow_wraith.png
+  jelly.png     mon/amorphous/jelly.png
+  gnoll.png     mon/gnoll.png
+
+None of these eight is on TILES_UNDER_UNKNOWN_LICENSE.md.

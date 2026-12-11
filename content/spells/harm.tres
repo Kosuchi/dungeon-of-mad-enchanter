@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/spell_data.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+display_name = "Harm"
+rank = 1
+traditions = ["divine"]
+actions = 2
+defense = "fortitude"
+range_cells = 6
+damage = "1d8"
+description = "A wash of void at one foe within 30 feet. A basic Fortitude save against the spell DC: half damage on a success, none on a critical success, double on a critical failure."

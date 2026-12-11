@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+display_name = "Ivory statuette"
+kind = "treasure"
+price_cp = 2500
+description = "A carved figure of a robed woman."
+bulk = 0.1

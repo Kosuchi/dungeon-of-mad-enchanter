@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AncestryData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/ancestry_data.gd" id="1_ancestry"]
+
+[resource]
+script = ExtResource("1_ancestry")
+display_name = "Elf"
+hit_points = 6
+boosts = ["dexterity", "intelligence"]
+flaws = ["constitution"]
+free_boosts = 1

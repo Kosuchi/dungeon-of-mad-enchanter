@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CreatureData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/data/creature_data.gd" id="1_creature"]
+[ext_resource type="Texture2D" path="res://art/battle/monsters/hobgoblin.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_creature")
+display_name = "Hobgoblin Soldier"
+hit_points = 20
+armor_class = 18
+dexterity = 12
+attack_bonus = 8
+damage = "1d8"
+damage_modifier = 2
+xp_value = 60
+perception = 7
+fortitude = 8
+reflex = 5
+will = 4
+icon = ExtResource("2_icon")

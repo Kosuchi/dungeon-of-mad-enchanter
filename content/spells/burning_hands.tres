@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/spell_data.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+display_name = "Burning Hands"
+rank = 1
+traditions = ["arcane", "primal"]
+actions = 2
+defense = "reflex"
+range_cells = 3
+damage = "2d6"
+area = "cone"
+description = "A fan of flame from the caster, three cells long. Every foe in the fan rolls a basic Reflex save against the spell DC: half damage on a success, none on a critical success, double on a critical failure."

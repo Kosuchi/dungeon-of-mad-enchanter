@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/spell_data.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+display_name = "Telekinetic Projectile"
+rank = 0
+traditions = ["arcane", "occult"]
+actions = 2
+defense = "ac"
+range_cells = 6
+damage = "1d6"
+heighten_dice = 1
+description = "A stone or a tool thrown with the mind. A spell attack against the armour class, then 1d6 damage. One more die every two levels."

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="FeatData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/feat_data.gd" id="1_feat"]
+
+[resource]
+script = ExtResource("1_feat")
+display_name = "Dwarven Lore"
+kind = "ancestry"
+ancestry = "Dwarf"
+level = 1
+text = "You gain a +2 circumstance bonus to Recall Knowledge about dwarven history, and to Recall Knowledge about one topic of your choice."

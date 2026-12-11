@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CreatureData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/data/creature_data.gd" id="1_creature"]
+[ext_resource type="Texture2D" path="res://art/battle/monsters/skeleton.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_creature")
+display_name = "Skeleton Servant"
+hit_points = 4
+armor_class = 14
+dexterity = 12
+attack_bonus = 4
+damage = "1d6"
+damage_modifier = 2
+xp_value = 30
+perception = 2
+fortitude = 2
+reflex = 4
+will = 0
+icon = ExtResource("2_icon")

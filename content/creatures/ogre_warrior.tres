@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CreatureData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/data/creature_data.gd" id="1_creature"]
+[ext_resource type="Texture2D" path="res://art/battle/monsters/ogre.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_creature")
+display_name = "Ogre Warrior"
+hit_points = 40
+armor_class = 16
+dexterity = 10
+attack_bonus = 10
+damage = "1d10"
+damage_modifier = 6
+xp_value = 100
+perception = 6
+fortitude = 9
+reflex = 4
+will = 3
+icon = ExtResource("2_icon")

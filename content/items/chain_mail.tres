@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+display_name = "Chain mail"
+armor_category = "medium"
+armor_stats = {
+"dex_cap": 1,
+"item_bonus": 4
+}
+price_cp = 600
+description = "Rings over a padded coat."
+bulk = 2.0

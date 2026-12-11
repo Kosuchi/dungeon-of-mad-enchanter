@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+display_name = "Studded leather"
+armor_category = "light"
+armor_stats = {
+"dex_cap": 3,
+"item_bonus": 2
+}
+price_cp = 300
+description = "Leather with iron studs sewn through it."
+bulk = 1.0

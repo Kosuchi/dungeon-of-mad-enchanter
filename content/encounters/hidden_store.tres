@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="EncounterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://core/data/encounter_data.gd" id="1_encounter"]
+[ext_resource type="Resource" path="res://content/creatures/alchemist_homunculus.tres" id="2_homunculus"]
+[ext_resource type="Resource" path="res://content/creatures/guardian_statue.tres" id="3_statue"]
+
+[resource]
+script = ExtResource("1_encounter")
+line = "The homunculus and a stone guard stand before the jars."
+creatures = [ExtResource("2_homunculus"), ExtResource("3_statue")]
+battle_shape = PackedStringArray("#########", "#.......#", "#..###..#", "#.......#", "######D##")

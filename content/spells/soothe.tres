@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/spell_data.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+display_name = "Soothe"
+rank = 1
+traditions = ["occult"]
+actions = 1
+defense = ""
+range_cells = 6
+damage = "1d10"
+heal_bonus = 4
+heals = true
+description = "A calming word. One action, a living ally within 30 feet gets 1d10+4 hit points back, never past its maximum."

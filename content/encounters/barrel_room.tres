@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="EncounterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://core/data/encounter_data.gd" id="1_encounter"]
+[ext_resource type="Resource" path="res://content/creatures/alchemical_zombie.tres" id="2_zombie"]
+[ext_resource type="Resource" path="res://content/creatures/giant_rat.tres" id="3_rat"]
+
+[resource]
+script = ExtResource("1_encounter")
+line = "A pickled corpse climbs out of the brine, and a rat comes with it."
+creatures = [ExtResource("2_zombie"), ExtResource("3_rat")]
+battle_shape = PackedStringArray("#########", "#.......#", "#D......#", "#.......#", "#.......#", "#########")

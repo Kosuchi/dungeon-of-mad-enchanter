@@ -1,0 +1,110 @@
+extends Control
+## The camp screen: the party rests, saves, loads, quits, and sets its sound and
+## its window (PLAN.md, 6.5).
+##
+## It shows over the game while the party camps in a safe room or in the clearing.
+## The root scene opens and closes it; the screen only says what the player chose.
+
+signal rest_requested
+signal save_requested
+signal load_requested
+signal quit_requested
+signal closed
+
+## The window sizes the button steps through, in pixels.
+const SIZES := [
+	Vector2i(800, 600),
+	Vector2i(1024, 600),
+	Vector2i(1280, 720),
+	Vector2i(1600, 900),
+	Vector2i(1920, 1080),
+]
+
+## True when the party camps in the dungeon, where it can rest. The clearing has
+## the lodge, so it shows no Rest button.
+var _can_rest := true
+var _size_index := 2
+
+@onready var _note: Label = %Note
+@onready var _rest: Button = %RestButton
+@onready var _sound: Button = %SoundButton
+@onready var _window: Button = %WindowButton
+@onready var _full: Button = %FullButton
+
+
+func _ready() -> void:
+	visible = false
+	%RestButton.pressed.connect(func() -> void: rest_requested.emit())
+	%SaveButton.pressed.connect(func() -> void: save_requested.emit())
+	%LoadButton.pressed.connect(func() -> void: load_requested.emit())
+	%QuitButton.pressed.connect(func() -> void: quit_requested.emit())
+	%CloseButton.pressed.connect(func() -> void: closed.emit())
+	_sound.pressed.connect(_toggle_sound)
+	_window.pressed.connect(_cycle_window)
+	_full.pressed.connect(_toggle_fullscreen)
+	_refresh()
+
+
+## Shows the camp. `can_rest` is true in the dungeon, where the party can sleep.
+func open(can_rest: bool) -> void:
+	_can_rest = can_rest
+	_match_window()
+	visible = true
+	_rest.visible = can_rest
+	_note.text = "The party camps in the dungeon." if can_rest else "The party camps in the clearing."
+	_refresh()
+
+
+## One line under the title: what just happened.
+func say(text: String) -> void:
+	_note.text = text
+
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	if key.keycode == KEY_ESCAPE:
+		closed.emit()
+		get_viewport().set_input_as_handled()
+
+
+## The size button starts on the window the player has now, when it is listed.
+func _match_window() -> void:
+	var now := DisplayServer.window_get_size()
+	for i in SIZES.size():
+		if SIZES[i] == now:
+			_size_index = i
+			return
+
+
+## Mutes or unmutes every sound of the game.
+func _toggle_sound() -> void:
+	AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
+	_refresh()
+
+
+## Steps the window through the sizes the game knows.
+func _cycle_window() -> void:
+	_size_index = (_size_index + 1) % SIZES.size()
+	DisplayServer.window_set_size(SIZES[_size_index])
+	_refresh()
+
+
+## Switches between the window and the whole screen.
+func _toggle_fullscreen() -> void:
+	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	DisplayServer.window_set_mode(
+		DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN
+	)
+	_refresh()
+
+
+## The button labels say what the settings are now.
+func _refresh() -> void:
+	_sound.text = "Sound: off" if AudioServer.is_bus_mute(0) else "Sound: on"
+	_window.text = "Window: %d x %d" % [SIZES[_size_index].x, SIZES[_size_index].y]
+	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	_full.text = "Fullscreen: on" if full else "Fullscreen: off"

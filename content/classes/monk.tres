@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ClassData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/class_data.gd" id="1_class"]
+
+[resource]
+script = ExtResource("1_class")
+display_name = "Monk"
+hit_points = 10
+key_ability = "dexterity"
+armor_ranks = {
+"unarmored": "trained"
+}
+finesse_strikes = true
+fist_dice = "1d6"

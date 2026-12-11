@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="BackgroundData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/background_data.gd" id="1_background"]
+
+[resource]
+script = ExtResource("1_background")
+display_name = "Guard"
+boosts = ["strength", "constitution"]
+trained_skills = ["Intimidation", "Perception"]
+text = "You stood a gate for years and learned to take a hit."

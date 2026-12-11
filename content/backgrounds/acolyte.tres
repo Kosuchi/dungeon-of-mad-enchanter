@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="BackgroundData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/background_data.gd" id="1_background"]
+
+[resource]
+script = ExtResource("1_background")
+display_name = "Acolyte"
+boosts = ["wisdom", "charisma"]
+trained_skills = ["Religion", "Society"]
+text = "You served a temple and learned to read the omens."

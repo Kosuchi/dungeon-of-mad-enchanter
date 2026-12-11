@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+display_name = "Ruby"
+kind = "treasure"
+price_cp = 5000
+description = "A red stone the size of a thumb nail."
+bulk = 0.0

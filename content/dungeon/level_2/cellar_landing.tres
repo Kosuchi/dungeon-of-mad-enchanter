@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="RoomData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/room_data.gd" id="1_room"]
+
+[resource]
+script = ExtResource("1_room")
+display_name = "Cellar Landing"
+text = "The bottom of the steps, in a low stone room."

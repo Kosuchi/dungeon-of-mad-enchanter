@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="RoomData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/data/room_data.gd" id="1_room"]
+[ext_resource type="Resource" path="res://content/encounters/old_kitchen.tres" id="2_encounter"]
+
+[resource]
+script = ExtResource("1_room")
+display_name = "Old Kitchen"
+text = "A cold hearth and a pot left to rust."
+encounter = ExtResource("2_encounter")

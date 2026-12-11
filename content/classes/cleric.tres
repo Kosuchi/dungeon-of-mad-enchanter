@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ClassData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/class_data.gd" id="1_class"]
+
+[resource]
+script = ExtResource("1_class")
+display_name = "Cleric"
+hit_points = 8
+key_ability = "wisdom"
+tradition = "divine"
+casting = "prepared"
+armor_ranks = {
+"unarmored": "trained"
+}
+trained_skills = ["Religion", "Medicine"]

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="RoomData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/data/room_data.gd" id="1_room"]
+[ext_resource type="Resource" path="res://content/encounters/barrel_room.tres" id="2_encounter"]
+
+[resource]
+script = ExtResource("1_room")
+display_name = "Barrel Room"
+text = "Stacked barrels, most of them split."
+encounter = ExtResource("2_encounter")

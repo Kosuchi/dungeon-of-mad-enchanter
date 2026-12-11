@@ -1,0 +1,105 @@
+[gd_scene format=3 uid="uid://cddo241bwrrbo"]
+
+[ext_resource type="Script" uid="uid://blghihhewy26q" path="res://scenes/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/ui/message_log.tscn" id="2_log"]
+[ext_resource type="PackedScene" path="res://scenes/menus/char_create.tscn" id="3_create"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/explore_view.tscn" id="4_explore"]
+[ext_resource type="PackedScene" path="res://scenes/combat/combat_view.tscn" id="5_combat"]
+[ext_resource type="PackedScene" path="res://scenes/town/town_view.tscn" id="6_town"]
+[ext_resource type="PackedScene" path="res://scenes/ui/camp_view.tscn" id="7_camp"]
+
+[node name="Main" type="Control" unique_id=468020716]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_main")
+
+[node name="Background" type="ColorRect" parent="." unique_id=2110600013]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.07, 0.07, 0.09, 1)
+
+[node name="Root" type="MarginContainer" parent="." unique_id=602538562]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="Layout" type="VBoxContainer" parent="Root" unique_id=1299544711]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ModeBar" type="HBoxContainer" parent="Root/Layout" unique_id=889886918]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="Root/Layout/ModeBar" unique_id=955910618]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Dungeon of the Mad Enchanter"
+
+[node name="Spacer" type="Control" parent="Root/Layout/ModeBar" unique_id=1468210108]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="PartyButton" type="Button" parent="Root/Layout/ModeBar" unique_id=629419751]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+text = "Party (1)"
+
+[node name="TownButton" type="Button" parent="Root/Layout/ModeBar" unique_id=1225299966]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+text = "Town (2)"
+
+[node name="ExploreButton" type="Button" parent="Root/Layout/ModeBar" unique_id=359171723]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+text = "Dungeon (3)"
+
+[node name="ViewStack" type="PanelContainer" parent="Root/Layout" unique_id=1187805260]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="PartyView" parent="Root/Layout/ViewStack" unique_id=1106388683 instance=ExtResource("3_create")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="TownView" parent="Root/Layout/ViewStack" unique_id=1259593907 instance=ExtResource("6_town")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ExploreView" parent="Root/Layout/ViewStack" unique_id=1938642241 instance=ExtResource("4_explore")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="CombatView" parent="Root/Layout/ViewStack" unique_id=534297650 instance=ExtResource("5_combat")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="MessageLog" parent="Root/Layout" unique_id=1862078549 instance=ExtResource("2_log")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="CampView" parent="." unique_id=482896376 instance=ExtResource("7_camp")]
+unique_name_in_owner = true
+layout_mode = 1

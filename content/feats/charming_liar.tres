@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="FeatData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/feat_data.gd" id="1_feat"]
+
+[resource]
+script = ExtResource("1_feat")
+display_name = "Charming Liar"
+kind = "skill"
+level = 1
+text = "When you lie and beat the listener's Perception DC, the listener believes you and gains a +1 circumstance bonus to its next Will save against your Deception."

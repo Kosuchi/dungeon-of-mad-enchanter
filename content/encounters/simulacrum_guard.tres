@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EncounterData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://core/data/encounter_data.gd" id="1_encounter"]
+[ext_resource type="Resource" path="res://content/creatures/alchemist_simulacrum.tres" id="2_copy"]
+[ext_resource type="Resource" path="res://content/creatures/skeleton_servant.tres" id="3_skeleton"]
+[ext_resource type="Resource" path="res://content/creatures/ghoul.tres" id="4_ghoul"]
+
+[resource]
+script = ExtResource("1_encounter")
+line = "A man of glass and wax turns its head. The dead of the deep stand at its back."
+battle_shape = PackedStringArray("##########", "#........#", "#..####..#", "#........#", "#........#", "####D#####")
+creatures = [ExtResource("2_copy"), ExtResource("4_ghoul"), ExtResource("3_skeleton"), ExtResource("3_skeleton")]

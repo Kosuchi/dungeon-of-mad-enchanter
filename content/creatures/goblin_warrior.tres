@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CreatureData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/data/creature_data.gd" id="1_creature"]
+[ext_resource type="Texture2D" path="res://art/battle/monsters/goblin.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_creature")
+display_name = "Goblin Warrior"
+hit_points = 5
+armor_class = 13
+dexterity = 14
+attack_bonus = 3
+damage = "1d6"
+damage_modifier = 1
+xp_value = 30
+perception = 4
+fortitude = 4
+reflex = 6
+will = 2
+icon = ExtResource("2_icon")

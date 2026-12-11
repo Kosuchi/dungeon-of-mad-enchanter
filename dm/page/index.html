@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dungeon Master AI</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<h1>Dungeon Master AI</h1>
+
+<section class="panel" id="pc-panel">
+  <h2>This PC</h2>
+  <p id="specs-line">Reading the PC...</p>
+  <p id="suggest-line" class="suggest"></p>
+</section>
+
+<section class="panel" id="model-panel">
+  <h2>Model</h2>
+  <label for="model">Choose a model file</label>
+  <select id="model" class="model"></select>
+  <p id="model-note" class="note"></p>
+</section>
+
+<section class="panel" id="runtime-panel">
+  <h2>Runtime</h2>
+  <p id="runtime-line">Checking Ollama...</p>
+  <div class="row">
+    <button id="get-ollama" type="button">1. Get Ollama</button>
+    <button id="start-ollama" type="button">2. Start Ollama</button>
+  </div>
+  <div class="row">
+    <button id="get-model" type="button">3. Download the chosen model</button>
+  </div>
+  <p id="runtime-note" class="note"></p>
+</section>
+
+<section class="panel" id="start-panel">
+  <h2>Start</h2>
+  <div class="tabs">
+    <button id="tab-host" class="tab on" type="button">Host</button>
+    <button id="tab-join" class="tab" type="button">Join</button>
+  </div>
+  <div id="host-form">
+    <p><label for="host-name">Your hero name</label>
+      <input id="host-name" value="Hero 1" maxlength="20"></p>
+    <p><label for="seats">Seats</label>
+      <select id="seats">
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3" selected>3</option>
+      </select></p>
+    <button id="host-go" type="button">Host a game</button>
+  </div>
+  <div id="join-form" hidden>
+    <p><label for="join-code">Room code</label>
+      <input id="join-code" inputmode="numeric" maxlength="4" placeholder="1234"></p>
+    <p><label for="join-name">Your hero name</label>
+      <input id="join-name" value="Hero 2" maxlength="20"></p>
+    <button id="join-go" type="button">Join</button>
+  </div>
+  <p id="start-status" class="status"></p>
+</section>
+
+<section class="panel" id="game-panel" hidden>
+  <h2>Lobby <span id="room-code" class="code"></span></h2>
+  <p id="join-url" class="note"></p>
+  <ul id="player-list" class="players"></ul>
+
+  <h2>Story</h2>
+  <div id="story" class="story"></div>
+
+  <div class="row">
+    <input id="my-action" class="action" placeholder="What do you do?" maxlength="300">
+    <button id="send-action" type="button">Send</button>
+  </div>
+  <div class="row">
+    <button id="proceed" type="button" hidden>Proceed</button>
+    <button id="use-model" type="button" hidden>Use chosen model</button>
+    <span id="game-status" class="status"></span>
+  </div>
+</section>
+
+<script src="/app.js"></script>
+</body>
+</html>

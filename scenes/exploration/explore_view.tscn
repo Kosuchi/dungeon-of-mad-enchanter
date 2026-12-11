@@ -1,0 +1,98 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/exploration/explore_view.gd" id="1_explore"]
+[ext_resource type="Script" path="res://scenes/exploration/automap.gd" id="2_map"]
+
+[node name="ExploreView" type="VBoxContainer"]
+theme_override_constants/separation = 6
+script = ExtResource("1_explore")
+
+[node name="RoomName" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Entry Hall"
+
+[node name="Lore" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="LoreMargin" type="MarginContainer" parent="Lore"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 4
+
+[node name="LoreLabel" type="Label" parent="Lore/LoreMargin"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 2
+text = ""
+
+[node name="ViewRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="ViewBox" type="PanelContainer" parent="ViewRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="ViewportContainer" type="SubViewportContainer" parent="ViewRow/ViewBox"]
+layout_mode = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="ViewRow/ViewBox/ViewportContainer"]
+handle_input_locally = false
+own_world_3d = true
+size = Vector2i(320, 200)
+
+[node name="World" type="Node3D" parent="ViewRow/ViewBox/ViewportContainer/SubViewport"]
+unique_name_in_owner = true
+
+[node name="Camera" type="Camera3D" parent="ViewRow/ViewBox/ViewportContainer/SubViewport"]
+unique_name_in_owner = true
+current = true
+fov = 70.0
+near = 0.05
+far = 50.0
+
+[node name="MapBox" type="PanelContainer" parent="ViewRow"]
+layout_mode = 2
+size_flags_vertical = 0
+
+[node name="MapMargin" type="MarginContainer" parent="ViewRow/MapBox"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="MapColumn" type="VBoxContainer" parent="ViewRow/MapBox/MapMargin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="MapTitle" type="Label" parent="ViewRow/MapBox/MapMargin/MapColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Map"
+
+[node name="Map" type="Control" parent="ViewRow/MapBox/MapMargin/MapColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(176, 136)
+layout_mode = 2
+script = ExtResource("2_map")
+
+[node name="Status" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Dungeon"
+
+[node name="Legend" type="Label" parent="."]
+layout_mode = 2
+autowrap_mode = 2
+text = "Up arrow or W: step forward. Left and right arrows, A and D: turn 90 degrees. L: look ahead. T: take the room's hoard. F: search the room. R: rest. Down arrow or S: stairs down. U: stairs up. Keys 1-3 switch mode."

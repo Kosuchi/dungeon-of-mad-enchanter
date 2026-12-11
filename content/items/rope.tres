@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+display_name = "Rope (50 ft)"
+kind = "gear"
+price_cp = 50
+description = "Fifty feet of hemp rope."
+bulk = 1.0

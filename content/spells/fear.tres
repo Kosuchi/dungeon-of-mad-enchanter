@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/spell_data.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+display_name = "Fear"
+rank = 1
+traditions = ["arcane", "divine", "occult"]
+actions = 2
+defense = "will"
+range_cells = 6
+condition = "frightened"
+description = "A Will save against the spell DC. A critical success leaves the foe alone, a success frightens it 1, a failure 2 and a critical failure 3."

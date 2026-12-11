@@ -1,0 +1,65 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/combat/combat_view.gd" id="1_combat"]
+
+[node name="CombatView" type="VBoxContainer"]
+theme_override_constants/separation = 8
+script = ExtResource("1_combat")
+
+[node name="Title" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Combat"
+
+[node name="BoardBox" type="PanelContainer" parent="."]
+layout_mode = 2
+
+[node name="BoardMargin" type="MarginContainer" parent="BoardBox"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="Board" type="Control" parent="BoardBox/BoardMargin"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(800, 290)
+layout_mode = 2
+texture_filter = 1
+
+[node name="SpellPanel" type="PanelContainer" parent="BoardBox/BoardMargin/Board"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 10.0
+offset_top = 10.0
+custom_minimum_size = Vector2(470, 0)
+
+[node name="SpellScroll" type="ScrollContainer" parent="BoardBox/BoardMargin/Board/SpellPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(450, 180)
+horizontal_scroll_mode = 0
+
+[node name="SpellMargin" type="MarginContainer" parent="BoardBox/BoardMargin/Board/SpellPanel/SpellScroll"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 6
+
+[node name="Spells" type="Label" parent="BoardBox/BoardMargin/Board/SpellPanel/SpellScroll/SpellMargin"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Roster" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Party"
+
+[node name="Hint" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+text = "Arrows, WASD or QEZC: stride one cell. F: strike. Enter or Space: end turn."

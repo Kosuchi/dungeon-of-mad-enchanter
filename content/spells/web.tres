@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/spell_data.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+display_name = "Web"
+rank = 2
+traditions = ["arcane", "primal"]
+actions = 2
+defense = "reflex"
+range_cells = 6
+area = "burst"
+area_cells = 2
+condition = "prone"
+description = "A burst of sticky strands, two cells wide. Every foe in it rolls a Reflex save against the spell DC; a failure leaves it prone."

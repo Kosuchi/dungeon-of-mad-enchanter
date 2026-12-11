@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="FeatData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/feat_data.gd" id="1_feat"]
+
+[resource]
+script = ExtResource("1_feat")
+display_name = "Goblin Song"
+kind = "ancestry"
+ancestry = "Goblin"
+level = 1
+text = "You sing a song that distracts a foe: it takes a -1 circumstance penalty to Perception and Will saves for one round."

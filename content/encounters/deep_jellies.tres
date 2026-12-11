@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="EncounterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://core/data/encounter_data.gd" id="1_encounter"]
+[ext_resource type="Resource" path="res://content/creatures/gelatinous_jelly.tres" id="2_jelly"]
+[ext_resource type="Resource" path="res://content/creatures/alchemical_ooze.tres" id="3_ooze"]
+
+[resource]
+script = ExtResource("1_encounter")
+line = "A jelly rolls out of the drain, eating the floor."
+creatures = [ExtResource("2_jelly"), ExtResource("3_ooze")]
+battle_shape = PackedStringArray("#########", "#.......#", "#.......#", "#.......#", "####D####")

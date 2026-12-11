@@ -1,0 +1,760 @@
+extends VBoxContainer
+## First-person viewport for the Dungeon mode (PLAN.md, M2).
+##
+## Up or W steps one cell forward, left and right or A and D turn 90 degrees, Down
+## or S takes the stairs to the level below. A closed door opens when the party
+## walks into it. The walls are plain unshaded boxes: this proves the level, the
+## camera and the movement, not the art. The room name and a small automap tell the
+## player where the party is.
+
+const YAW := {
+	DungeonWalker.Facing.NORTH: 0.0,
+	DungeonWalker.Facing.EAST: -PI / 2,
+	DungeonWalker.Facing.SOUTH: PI,
+	DungeonWalker.Facing.WEST: PI / 2,
+}
+const FACING_NAMES := ["north", "east", "south", "west"]
+const CELL_SIZE := 1.0
+
+## Narration for the message log: room text, doors, stairs and what just happened.
+signal message(text: String, kind: int)
+## A fight waits in the room the party just walked into: room index, the fight,
+## and the room's own ground as a battle board. A wandering patrol has no room, so
+## its shape is empty and the fight uses the shape in its file.
+signal fight_found(room: int, encounter: EncounterData, shape: Array)
+## The party walked onto the entry stairs of the first level, so it leaves the
+## dungeon for the town. The root scene opens the town at the gate.
+signal town_gate
+
+const WALL_SHADER := preload("res://scenes/exploration/shaders/stone_wall.gdshader")
+const FLOOR_SHADER := preload("res://scenes/exploration/shaders/flagstone.gdshader")
+const DOOR_SHADER := preload("res://scenes/exploration/shaders/door_arch.gdshader")
+const FRAME_SHADER := preload("res://scenes/exploration/shaders/door_frame.gdshader")
+
+@onready var _world: Node3D = %World
+@onready var _camera: Camera3D = %Camera
+@onready var _status: Label = %Status
+@onready var _room_name: Label = %RoomName
+@onready var _map: Automap = %Map
+@onready var _lore_panel: PanelContainer = %Lore
+@onready var _lore_label: Label = %LoreLabel
+
+var _level: DungeonLevel
+var _walker: DungeonWalker
+var _talk := DungeonTalk.new()
+## Rooms with no goblins left, keyed by level and room index.
+var _cleared := {}
+## Rooms whose trap has already gone off, keyed by level and room index.
+var _sprung := {}
+## Rooms whose shrine has already blessed the party, keyed the same way.
+var _blessed := {}
+## Rooms whose hoard the party has taken, keyed the same way.
+var _looted := {}
+## Rooms whose hoard the log has already named, keyed the same way.
+var _shown_loot := {}
+## Rooms the party has searched for a hidden cache, keyed the same way.
+var _searched := {}
+## The stairs cell that already sent the party to town, so arriving on the stairs
+## from below does not send it again.
+var _town_sent := Vector2i(-1, -1)
+## Where the purse and the stash are kept. Tests point this at a scratch file.
+var town_path := TownSave.PATH
+## The cell the party stood on when it went down, by depth. A generated level has
+## no stairs up of its own on the level above, so the way back needs this.
+var _came_from := {}
+## Where the party is kept. Tests point this at a scratch file.
+var party_path := SaveGame.PATH
+## Chance that one step in a generated level wakes a wandering monster. Tests set
+## it to 1.0 to make a patrol certain.
+var wander_chance := 0.04
+## The dice of the wandering monsters. The level seed makes them repeatable.
+var _wander := RandomNumberGenerator.new()
+## The die a search rolls. Real play wants a random one.
+var _dice := Dice.random()
+
+var _wall_mesh := BoxMesh.new()
+var _wall_material: ShaderMaterial
+var _door_material: ShaderMaterial
+var _frame_material: ShaderMaterial
+var _floor_material: ShaderMaterial
+var _stairs_material := _flat(Color("15171b"))
+var _prop_material := _flat(Color("2b2924"))
+var _water_material := _flat(Color("101a1e"))
+var _ceiling_material := _flat(Color("1c1e22"))
+
+
+func _ready() -> void:
+	_wall_mesh.size = Vector3(CELL_SIZE, CELL_SIZE, 0.1)
+	_wall_material = _shader(WALL_SHADER)
+	_door_material = _shader(DOOR_SHADER)
+	_frame_material = _shader(FRAME_SHADER)
+	_floor_material = _shader(FLOOR_SHADER)
+	_enter(0, false)
+	# The root scene writes its greeting in _ready(), which runs after this. Speak
+	# on the next frame, so the room text lands below the greeting.
+	_speak.call_deferred()
+
+
+## Builds a level and puts the party at its start. The automap starts clean.
+func _enter(depth: int, narrate := true, spawn := Vector2i(-1, -1)) -> void:
+	_level = DungeonLevel.new(depth)
+	_wander.seed = _level.seed + 1
+	_walker = DungeonWalker.new(_level, _level.start if spawn.x < 0 else spawn)
+	# Face east: the first room is only three cells deep, so a party facing north
+	# walks into rock at once.
+	_walker.facing = DungeonWalker.Facing.EAST
+	_clear_world()
+	_map.clear()
+	_map.set_level(Vector2i(_level.width, _level.height))
+	_talk.reset()
+	_show_lore()
+	_build()
+	_apply("", narrate)
+
+
+## Puts the party on the entry stairs of the first level, as when it walks in from
+## the town gate. The arrival counts as already sent, so it does not walk the party
+## straight back out.
+func enter_from_town() -> void:
+	var stairs := DungeonLevel.new(0).stairs_cell(false)
+	_town_sent = stairs
+	if _level == null or _level.depth != 0:
+		_enter(0, true, stairs)
+		return
+	_walker.cell = stairs
+	# Face into the hall, away from the stairs.
+	_walker.facing = DungeonWalker.Facing.SOUTH
+	_apply("")
+
+
+## Says where the party is, without moving or turning it.
+func _speak() -> void:
+	for line in _talk.lines(_level, _walker.cell):
+		message.emit(line, MessageLog.Kind.INFO)
+	_show_lore()
+
+
+## The last chronicle piece stays in a small panel, so a player can read it again
+## after the message log has scrolled on.
+func _show_lore() -> void:
+	var piece := _talk.lore()
+	_lore_panel.visible = piece != ""
+	_lore_label.text = piece
+
+
+## Keys come in before the interface sees them, so a panel that took the focus can
+## never eat an arrow key.
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	match key.keycode:
+		KEY_UP, KEY_W:
+			match _walker.step_forward():
+				DungeonWalker.Step.OPENED:
+					_clear_world()
+					_build()
+					_apply("The door opens.")
+				DungeonWalker.Step.BLOCKED:
+					_apply("Rock is in the way.")
+				_:
+					_apply()
+					_check_wander()
+		KEY_LEFT, KEY_A:
+			_walker.turn_left()
+			_apply()
+		KEY_RIGHT, KEY_D:
+			_walker.turn_right()
+			_apply()
+		KEY_DOWN, KEY_S:
+			_take_stairs(true)
+		KEY_R:
+			_rest()
+		KEY_U:
+			_take_stairs(false)
+		KEY_L:
+			_look()
+		KEY_T:
+			_take_hoard()
+		KEY_F:
+			_search()
+		_:
+			return
+	get_viewport().set_input_as_handled()
+
+
+## Takes the stairs down or up. The party lands on the other level's stairs of the
+## opposite kind, so the two levels stay joined. Below the hand-made levels every
+## step down goes into a generated level, and the way up comes back to the cell
+## the party left.
+func _take_stairs(down: bool) -> void:
+	var here := _walker.cell
+	if down and not _level.is_stairs_down(here):
+		_apply("There are no stairs down here.")
+		return
+	if not down and not _level.is_stairs_up(here):
+		_apply("There are no stairs up here.")
+		return
+	if not down and _level.depth == 0:
+		# The entry stairs are the way out of the dungeon.
+		town_gate.emit()
+		return
+	var depth := _level.depth + (1 if down else -1)
+	if depth < 0:
+		_apply("The stairs end here.")
+		return
+	var landing := DungeonLevel.new(depth).stairs_cell(not down)
+	if down:
+		_came_from[depth] = here
+	elif _came_from.has(_level.depth):
+		landing = _came_from[_level.depth]
+	_enter(depth, true, landing)
+	# The party stands on the stairs it came up by: that is not a walk out of town.
+	_town_sent = _walker.cell
+
+
+func _apply(notice: String = "", narrate := true) -> void:
+	var cell := _walker.cell
+	_camera.position = Vector3(cell.x + 0.5, 0.5, cell.y + 0.5)
+	_camera.rotation = Vector3(0.0, YAW[_walker.facing], 0.0)
+	var text := "Level %d. Cell %d,%d facing %s. %s ahead." % [
+		_level.depth + 1,
+		cell.x,
+		cell.y,
+		FACING_NAMES[_walker.facing],
+		_ahead_text(),
+	]
+	if _level.is_stairs_down(cell):
+		text += " Stairs down here. Press Down or S."
+	elif _level.is_stairs_up(cell):
+		text += " Stairs up here. Press U."
+	var room := _level.room_at(cell)
+	if room >= 0 and not _searched.has(_spot(room)):
+		text += " Press F to search the room."
+	if notice != "":
+		text += " " + notice
+	_status.text = text
+	_room_name.text = _level.place_name(cell)
+	_map.show_party(cell, _walker.facing)
+	_reveal_around(cell)
+	if narrate:
+		_speak()
+	if notice != "":
+		message.emit(notice, MessageLog.Kind.SYSTEM)
+	_check_hoard(narrate)
+	_check_trap()
+	_check_shrine()
+	_check_fight()
+	_check_town_gate()
+
+
+## The role of a room, as the treasure table names it. The room's event is what the
+## level kept, so a vault pays like a vault and a plain hall like a hall.
+func _role_of(room: int) -> int:
+	match _level.room_event(room):
+		"boss":
+			return DungeonGen.Role.BOSS
+		"treasure":
+			return DungeonGen.Role.TREASURE
+		"guardroom":
+			return DungeonGen.Role.GUARDROOM
+		"trade":
+			return DungeonGen.Role.TRADE
+		_:
+			return DungeonGen.Role.HALL
+
+
+## True when the room still holds a hoard the party has not taken.
+func _has_loot(room: int) -> bool:
+	return room >= 0 and not _looted.has(_spot(room)) and Treasure.has_loot(
+		_role_of(room), _level.seed, room
+	)
+
+
+## The first time the party stands in a room with a hoard, the log says so. A
+## silent entry, as when the view starts, says nothing.
+func _check_hoard(narrate: bool) -> void:
+	if not narrate:
+		return
+	var room := _level.room_at(_walker.cell)
+	if room < 0 or not _has_loot(room) or _shown_loot.has(_spot(room)):
+		return
+	_shown_loot[_spot(room)] = true
+	var hoard := Treasure.hoard(_level.depth, _level.seed, room, _role_of(room))
+	if String(hoard["text"]) == "":
+		return
+	message.emit("%s Press T to take it." % hoard["text"], MessageLog.Kind.INFO)
+
+
+## Takes what the room holds: the coin to the purse and the items to the bag, in
+## the town file, so the shops can sell them back.
+func _take_hoard() -> void:
+	var room := _level.room_at(_walker.cell)
+	if room < 0 or not _has_loot(room):
+		message.emit("There is nothing here to take.", MessageLog.Kind.INFO)
+		return
+	var hoard := Treasure.hoard(_level.depth, _level.seed, room, _role_of(room))
+	_looted[_spot(room)] = true
+	var save := TownSave.new()
+	save.load_town(town_path)
+	save.purse.add(int(hoard["copper"]))
+	for path in hoard["items"]:
+		save.stash.append(String(path))
+	save.write(town_path)
+	message.emit("You take %s." % hoard["text"], MessageLog.Kind.SYSTEM)
+	_clear_world()
+	_build()
+	_apply("")
+
+
+## F: search the room for a hidden cache. The best Perception in the party rolls
+## against the room's DC, and the coin goes into the purse. One search a room.
+func _search() -> void:
+	var room := _level.room_at(_walker.cell)
+	if room < 0:
+		message.emit("There is nothing to search in a passage.", MessageLog.Kind.INFO)
+		return
+	if _searched.has(_spot(room)):
+		message.emit("The room has been searched.", MessageLog.Kind.INFO)
+		return
+	var save := SaveGame.new()
+	save.load_party(party_path)
+	if save.status != SaveGame.Status.OK or save.members.is_empty():
+		message.emit("There is no party to search the room.", MessageLog.Kind.INFO)
+		return
+	_searched[_spot(room)] = true
+	var hero := Search.best_eye(save.members)
+	var result := Search.search(hero, _level.depth, room, _level.seed, _dice)
+	if int(result.get("copper", 0)) > 0:
+		var wallet := TownSave.new()
+		wallet.load_town(town_path)
+		wallet.purse.add(int(result["copper"]))
+		wallet.write(town_path)
+	message.emit(String(result.get("text", "")), MessageLog.Kind.SYSTEM)
+	_apply("", false)
+
+
+## True when the party may rest where it stands: in a room with no foe left.
+func can_rest() -> bool:
+	var room := _level.room_at(_walker.cell)
+	if room < 0:
+		return false
+	return _level.encounter_at(room) == null or _cleared.has(_spot(room))
+
+
+## Resting: a room with no foe left is safe, and the party heals to full there.
+## Free and repeatable, so one bad fight does not end the whole trip. Returns the
+## line it speaks, which the camp screen shows when it calls the rest.
+func _rest() -> String:
+	var room := _level.room_at(_walker.cell)
+	if room < 0:
+		message.emit("There is no room to rest in a passage.", MessageLog.Kind.INFO)
+		return "There is no room to rest in a passage."
+	if _level.encounter_at(room) != null and not _cleared.has(_spot(room)):
+		message.emit("Foes are still in this room. There is no rest here.", MessageLog.Kind.INFO)
+		return "Foes are still in this room. There is no rest here."
+	var save := SaveGame.new()
+	save.load_party(party_path)
+	if save.status != SaveGame.Status.OK or save.members.is_empty():
+		message.emit("There is no party to rest here.", MessageLog.Kind.INFO)
+		return "There is no party to rest here."
+	var hurt := 0
+	for hero in save.members:
+		if hero.damage_taken > 0:
+			hurt += 1
+		hero.damage_taken = 0
+		# A rest readies the day's spells again for every caster.
+		hero.prepare()
+	SaveGame.save_party(save.members, party_path)
+	if hurt == 0:
+		message.emit("The party is not hurt.", MessageLog.Kind.INFO)
+		return "The party is not hurt."
+	message.emit("The party rests. Everyone is at full hit points.", MessageLog.Kind.SYSTEM)
+	return "The party rests. Everyone is at full hit points."
+
+
+## The party's place and what it has done there, as plain values for the saved
+## game file. The camp screen calls it when the player saves.
+func snapshot() -> Dictionary:
+	var came := {}
+	for depth in _came_from:
+		var cell: Vector2i = _came_from[depth]
+		came[str(depth)] = [cell.x, cell.y]
+	return {
+		"depth": _level.depth,
+		"cell": [_walker.cell.x, _walker.cell.y],
+		"facing": _walker.facing,
+		"cleared": _cleared.duplicate(),
+		"sprung": _sprung.duplicate(),
+		"blessed": _blessed.duplicate(),
+		"looted": _looted.duplicate(),
+		"searched": _searched.duplicate(),
+		"came_from": came,
+	}
+
+
+## True when the state describes a dungeon room this game can open. The camp
+## screen checks it before a load writes over the party and the town files.
+func can_resume(state: Dictionary) -> bool:
+	var depth := int(state.get("depth", -1))
+	return depth >= 0 and depth <= DungeonLevel.MAX_DEPTH
+
+
+## Puts the party back where a saved game stopped, with the rooms it had cleared,
+## sprung, blessed, looted and searched. False when the place cannot be opened.
+func resume(state: Dictionary) -> bool:
+	if not can_resume(state):
+		return false
+	var depth := int(state.get("depth", 0))
+	_level = DungeonLevel.new(depth)
+	_wander.seed = _level.seed + 1
+	var cell := _pair(state.get("cell", []))
+	if not _level.is_open(cell):
+		cell = _level.start
+	_walker = DungeonWalker.new(_level, cell)
+	_walker.facing = (int(state.get("facing", DungeonWalker.Facing.EAST)) + 4) % 4
+	_cleared = _flags(state.get("cleared", {}))
+	_sprung = _flags(state.get("sprung", {}))
+	_blessed = _flags(state.get("blessed", {}))
+	_looted = _flags(state.get("looted", {}))
+	_searched = _flags(state.get("searched", {}))
+	_shown_loot.clear()
+	_came_from = {}
+	var came: Dictionary = state.get("came_from", {})
+	for key in came:
+		var from := _pair(came[key])
+		if from.x >= 0:
+			_came_from[int(key)] = from
+	# Standing on the entry stairs after a load is not a walk out of the town.
+	_town_sent = Vector2i(-1, -1)
+	if _level.depth == 0 and _level.is_stairs_up(_walker.cell):
+		_town_sent = _walker.cell
+	_clear_world()
+	_map.clear()
+	_map.set_level(Vector2i(_level.width, _level.height))
+	_talk.reset()
+	_show_lore()
+	_build()
+	_apply("", true)
+	return true
+
+
+## A cell from a saved [x, y] pair, or (-1, -1).
+static func _pair(value) -> Vector2i:
+	if typeof(value) != TYPE_ARRAY or value.size() != 2:
+		return Vector2i(-1, -1)
+	return Vector2i(int(value[0]), int(value[1]))
+
+
+## The rooms a save marks, as a dictionary of string keys that are true.
+static func _flags(value) -> Dictionary:
+	var flags := {}
+	if typeof(value) != TYPE_DICTIONARY:
+		return flags
+	for key in value:
+		if typeof(key) == TYPE_STRING and bool(value[key]):
+			flags[String(key)] = true
+	return flags
+
+
+## A trap in a room goes off the first time the party walks in. It hurts, but it
+## does not kill: every hero keeps one hit point, so a trap never ends the trip.
+func _check_trap() -> void:
+	var room := _level.room_at(_walker.cell)
+	if room < 0 or _level.room_event(room) != "trap" or _sprung.has(_spot(room)):
+		return
+	_sprung[_spot(room)] = true
+	var save := SaveGame.new()
+	save.load_party(party_path)
+	if save.status != SaveGame.Status.OK or save.members.is_empty():
+		message.emit("A flagstone sinks under the party's feet.", MessageLog.Kind.WARN)
+		return
+	var hurt := 0
+	for hero in save.members:
+		var left := hero.current_hit_points() - 1
+		if left <= 0:
+			continue
+		var wound := mini(2, left)
+		hero.take_damage(wound)
+		hurt += wound
+	SaveGame.save_party(save.members, party_path)
+	if hurt == 0:
+		message.emit("A flagstone sinks. Needles stab from the wall, and miss.", MessageLog.Kind.WARN)
+		return
+	message.emit(
+		"A flagstone sinks. Needles stab from the wall. The party takes %d damage." % hurt,
+		MessageLog.Kind.WARN,
+	)
+
+
+## The shrine in a room blesses the party the first time it walks in, just after
+## the party hears the year it was raised. The blessing fits the people that
+## raised it (DungeonHistory.blessing): a mend, or a guard that holds until the
+## next fight. It comes once.
+func _check_shrine() -> void:
+	var room := _level.room_at(_walker.cell)
+	if room < 0 or _level.room_event(room) != "shrine" or _blessed.has(_spot(room)):
+		return
+	_blessed[_spot(room)] = true
+	var save := SaveGame.new()
+	save.load_party(party_path)
+	if save.status != SaveGame.Status.OK or save.members.is_empty():
+		return
+	var holder := _level.room_holder(room)
+	var blessing := DungeonHistory.blessing(holder)
+	var heal := int(blessing["heal"])
+	var guard := int(blessing["guard"])
+	var healed := 0
+	for hero in save.members:
+		var wound := mini(heal, hero.damage_taken)
+		if wound > 0:
+			hero.damage_taken -= wound
+			healed += wound
+		if guard > 0:
+			hero.guard = guard
+	SaveGame.save_party(save.members, party_path)
+	var said := "The shrine of %s blesses the party." % holder
+	var word := String(blessing["word"])
+	if word != "":
+		said += " " + word
+	if healed > 0:
+		said += " The party heals %d hit points." % healed
+	if guard > 0:
+		said += " The guard adds %d to armour class until the next fight." % guard
+	if healed == 0 and guard == 0:
+		said += " Nothing ails the party."
+	message.emit(said, MessageLog.Kind.SYSTEM)
+
+
+## A deep level is not safe to cross: a step can wake a patrol. The landing on the
+## stairs up is safe, so a party is never ambushed the moment it arrives.
+func _check_wander() -> void:
+	if not _level.is_generated() or not is_visible_in_tree():
+		return
+	if _level.is_stairs_up(_walker.cell):
+		return
+	if _wander.randf() >= wander_chance:
+		return
+	var fight := Wandering.make(_level.depth, _wander)
+	if fight == null or fight.size() == 0:
+		return
+	fight_found.emit(-1, fight, [])
+
+
+## A fight in a room starts the first time the party walks in.
+func _check_fight() -> void:
+	var room := _level.room_at(_walker.cell)
+	if room < 0 or _cleared.has(_spot(room)):
+		return
+	var encounter := _level.encounter_at(room)
+	if encounter != null and encounter.size() > 0:
+		fight_found.emit(room, encounter, _level.room_shape(room))
+
+
+## The entry stairs of the first level lead back to town. Walking onto them leaves
+## the dungeon, the way the gate in the town wall leads in. A party that comes up
+## from the level below lands on the same cell, so that arrival does not count.
+func _check_town_gate() -> void:
+	if _level.depth != 0 or not _level.is_stairs_up(_walker.cell):
+		_town_sent = Vector2i(-1, -1)
+		return
+	if _town_sent == _walker.cell:
+		return
+	_town_sent = _walker.cell
+	town_gate.emit()
+
+
+## The room has no goblins left, so walking in again starts no fight. A deep level
+## counts as cleared at its boss room, and the council then grants the ground in
+## the Shadow Woods, the same way a job done at the city hall does.
+func clear_room(room: int) -> void:
+	_cleared[_spot(room)] = true
+	if _level.depth < 1 or _level.room_event(room) != "boss":
+		return
+	var wallet := TownSave.new()
+	wallet.load_town(town_path)
+	# A party with no town file yet still gets the ground; a damaged one is left alone.
+	if wallet.status == TownSave.Status.CORRUPT:
+		return
+	var said := Frontier.grant(wallet)
+	if said == "":
+		return
+	wallet.write(town_path)
+	message.emit(said, MessageLog.Kind.SYSTEM)
+
+
+func _spot(room: int) -> String:
+	return "%d:%d" % [_level.depth, room]
+
+
+## Says what the party sees on the cell ahead. A search finds a secret door and
+## stands it open; the well in the Great Hall is the other object worth a look.
+func _look() -> void:
+	var next := _walker.ahead()
+	if _level.is_secret_door(next) and _level.open_secret(next):
+		_clear_world()
+		_build()
+		_apply("A block turns aside. A hidden door stands open.")
+		return
+	var prop := _level.prop_at(next)
+	if prop.is_empty():
+		message.emit("Nothing here worth a closer look.", MessageLog.Kind.INFO)
+		return
+	message.emit(prop["look"], MessageLog.Kind.INFO)
+
+
+## What the party looks at: floor, a door, an object or rock.
+func _ahead_text() -> String:
+	var next := _walker.ahead()
+	var prop := _level.prop_at(next)
+	if not prop.is_empty():
+		return "A %s" % prop["name"]
+	if _level.is_closed_door(next):
+		return "A closed door"
+	return "Open floor" if _level.is_open(next) else "Rock"
+
+
+## The party sees its own cell and every open cell beside it, so walls and
+## corridors fill in as it walks.
+func _reveal_around(cell: Vector2i) -> void:
+	_map.reveal(cell)
+	for step in DungeonWalker.STEP.values():
+		if _level.is_open(cell + step):
+			_map.reveal(cell + step)
+
+
+## One box for every side of an open cell that faces a wall or a door, plus a floor
+## and a ceiling for the whole level.
+func _build() -> void:
+	_add_plane(_level.width, _level.height, 0.0, _floor_material, false)
+	_add_plane(_level.width, _level.height, CELL_SIZE, _ceiling_material, true)
+	for y in _level.height:
+		for x in _level.width:
+			var cell := Vector2i(x, y)
+			if _level.is_stairs(cell):
+				_add_stair_patch(cell)
+			if _level.has_prop(cell):
+				_add_prop(cell)
+			if not _level.is_open(cell):
+				continue
+			if _level.room_at(cell) >= 0 and cell == _room_centre(_level.room_at(cell)):
+				if _has_loot(_level.room_at(cell)):
+					_add_chest(cell)
+			for step in DungeonWalker.STEP.values():
+				var neighbour: Vector2i = cell + step
+				if _level.is_closed_door(neighbour):
+					_add_wall(cell, step, _door_material)
+				elif _level.kind(neighbour) == DungeonLevel.Cell.OPEN_DOOR:
+					_add_wall(cell, step, _frame_material)
+				elif not _level.is_open(neighbour):
+					_add_wall(cell, step, _wall_material)
+
+
+func _clear_world() -> void:
+	for child in _world.get_children():
+		_world.remove_child(child)
+		child.queue_free()
+
+
+func _add_wall(cell: Vector2i, step: Vector2i, material: Material) -> void:
+	var wall := MeshInstance3D.new()
+	wall.mesh = _wall_mesh
+	wall.material_override = material
+	# A door needs to know which way its panel runs and where its middle is.
+	if material == _door_material or material == _frame_material:
+		var own := (material as ShaderMaterial).duplicate() as ShaderMaterial
+		own.set_shader_parameter("axis", 0 if step.x == 0 else 1)
+		own.set_shader_parameter("centre", cell.x + 0.5 if step.x == 0 else cell.y + 0.5)
+		wall.material_override = own
+	wall.position = Vector3(
+		cell.x + 0.5 + step.x * 0.5,
+		CELL_SIZE * 0.5,
+		cell.y + 0.5 + step.y * 0.5,
+	)
+	if step.x != 0:
+		wall.rotation.y = PI / 2
+	_world.add_child(wall)
+
+
+## The centre cell of a room, where the chest stands.
+func _room_centre(room: int) -> Vector2i:
+	var rect: Rect2i = _level.rooms[room]
+	return rect.position + Vector2i(
+		floori(float(rect.size.x) / 2.0), floori(float(rect.size.y) / 2.0)
+	)
+
+
+## A chest on the middle of a room that still holds a hoard.
+func _add_chest(cell: Vector2i) -> void:
+	var chest := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.5, 0.36, 0.36)
+	chest.mesh = box
+	chest.material_override = _prop_material
+	chest.position = Vector3(cell.x + 0.5, 0.18, cell.y + 0.5)
+	_world.add_child(chest)
+
+
+## The well: a stone ring with dark water in it.
+func _add_prop(cell: Vector2i) -> void:
+	var ring := MeshInstance3D.new()
+	var ring_mesh := CylinderMesh.new()
+	ring_mesh.top_radius = 0.34
+	ring_mesh.bottom_radius = 0.36
+	ring_mesh.height = 0.40
+	ring_mesh.radial_segments = 12
+	ring.mesh = ring_mesh
+	ring.material_override = _prop_material
+	ring.position = Vector3(cell.x + 0.5, 0.20, cell.y + 0.5)
+	_world.add_child(ring)
+
+	var water := MeshInstance3D.new()
+	var water_mesh := CylinderMesh.new()
+	water_mesh.top_radius = 0.30
+	water_mesh.bottom_radius = 0.30
+	water_mesh.height = 0.02
+	water_mesh.radial_segments = 12
+	water.mesh = water_mesh
+	water.material_override = _water_material
+	# Just above the cap of the ring, so it reads as a dark hole in the top.
+	water.position = Vector3(cell.x + 0.5, 0.41, cell.y + 0.5)
+	_world.add_child(water)
+
+
+## A dark square over the floor, so the stairs read as a hole in the ground.
+func _add_stair_patch(cell: Vector2i) -> void:
+	var patch := MeshInstance3D.new()
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(CELL_SIZE, CELL_SIZE)
+	patch.mesh = mesh
+	patch.material_override = _stairs_material
+	patch.position = Vector3(cell.x + 0.5, 0.02, cell.y + 0.5)
+	_world.add_child(patch)
+
+
+func _add_plane(columns: int, rows: int, y: float, material: Material, face_down: bool) -> void:
+	var plane := MeshInstance3D.new()
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(columns * CELL_SIZE, rows * CELL_SIZE)
+	plane.mesh = mesh
+	plane.material_override = material
+	plane.position = Vector3(columns * CELL_SIZE * 0.5, y, rows * CELL_SIZE * 0.5)
+	if face_down:
+		plane.rotation = Vector3(PI, 0.0, 0.0)
+	_world.add_child(plane)
+
+
+static func _shader(shader: Shader) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	return material
+
+
+static func _flat(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.albedo_color = color
+	return material

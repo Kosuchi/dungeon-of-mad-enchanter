@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CreatureData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/data/creature_data.gd" id="1_creature"]
+[ext_resource type="Texture2D" path="res://art/battle/monsters/goblin.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_creature")
+display_name = "Goblin Brute"
+hit_points = 10
+armor_class = 14
+dexterity = 12
+attack_bonus = 5
+damage = "1d8"
+damage_modifier = 2
+xp_value = 40
+perception = 4
+fortitude = 5
+reflex = 3
+will = 1
+icon = ExtResource("2_icon")

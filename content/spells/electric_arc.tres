@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/spell_data.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+display_name = "Electric Arc"
+rank = 0
+traditions = ["arcane", "primal"]
+actions = 2
+defense = "reflex"
+range_cells = 3
+damage = "1d4"
+add_modifier = true
+heighten_dice = 1
+description = "An arc of lightning. A basic Reflex save against the spell DC: half damage on a success, none on a critical success. One more die every two levels."

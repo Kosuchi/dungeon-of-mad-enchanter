@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/spell_data.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+display_name = "Heal"
+rank = 1
+traditions = ["divine", "primal"]
+actions = 2
+defense = ""
+range_cells = 6
+damage = "1d8"
+heal_bonus = 8
+heals = true
+description = "A living ally within 30 feet gets 1d8+8 hit points back, never past its maximum. This is the two-action heal."
