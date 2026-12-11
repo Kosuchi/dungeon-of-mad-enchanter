@@ -880,7 +880,12 @@ holds at least one item, taken from the dearest quarter of what the depth allows
 and up to three items deeper down. Value climbs with depth from a few silver at the
 top to hundreds of gold at the bottom, and the vault and the master's room pay
 double. The dungeon view draws a chest on the middle of a room that still holds a
-hoard, the log says what it holds, and T takes it into the purse and the bag.
+hoard — the gold chest in the vault and the master's room — and a barrel, a crate,
+a skull, a bucket, a chair, a table or a banner in a corner or against a wall of
+some rooms that hold none. A torch hangs on a wall of every room, with a soft warm
+glow at its flame, since the dungeon has no light of its own. The log says what it holds, and T takes it into the
+purse and the bag. All these models come from the Quaternius Modular Dungeons Pack
+(CC0); see `art/dungeon/CREDITS.md`.
 
 **M5 — Rules depth and pressure.**
 Recall Knowledge, exploration activities, hazards and traps, AoE templates,

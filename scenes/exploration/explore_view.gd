@@ -30,10 +30,34 @@ const WALL_SHADER := preload("res://scenes/exploration/shaders/stone_wall.gdshad
 const FLOOR_SHADER := preload("res://scenes/exploration/shaders/flagstone.gdshader")
 const DOOR_SHADER := preload("res://scenes/exploration/shaders/door_arch.gdshader")
 const FRAME_SHADER := preload("res://scenes/exploration/shaders/door_frame.gdshader")
-## The chest model from the Quaternius Modular Dungeons Pack (CC0).
+## The models from the Quaternius Modular Dungeons Pack (CC0).
 const CHEST_SCENE := preload("res://art/dungeon/chest.glb")
-## How wide the chest stands, in cells. The model is scaled to this width.
-const CHEST_WIDTH := 0.55
+const CHEST_GOLD_SCENE := preload("res://art/dungeon/chest_gold.glb")
+const BARREL_SCENE := preload("res://art/dungeon/barrel.glb")
+const CRATE_SCENE := preload("res://art/dungeon/crate.glb")
+const SKULL_SCENE := preload("res://art/dungeon/skull.glb")
+const BUCKET_SCENE := preload("res://art/dungeon/bucket.glb")
+const CHAIR_SCENE := preload("res://art/dungeon/chair.glb")
+const TABLE_SCENE := preload("res://art/dungeon/table.glb")
+const BANNER_SCENE := preload("res://art/dungeon/banner.glb")
+const TORCH_SCENE := preload("res://art/dungeon/torch.glb")
+## What a room without a hoard may hold.
+const PROP_SCENES := [
+	BARREL_SCENE,
+	CRATE_SCENE,
+	SKULL_SCENE,
+	BUCKET_SCENE,
+	CHAIR_SCENE,
+	TABLE_SCENE,
+	BANNER_SCENE,
+]
+## How big a model of the pack may stand, in cells: width, height and depth.
+const MODEL_BOX := Vector3(0.6, 0.9, 0.6)
+## A skull is small, so it gets a box of its own.
+const SKULL_BOX := Vector3(0.3, 0.3, 0.3)
+## How tall a wall torch hangs, and how high its middle is, in cells.
+const TORCH_HEIGHT := 0.5
+const TORCH_Y := 0.75
 
 @onready var _world: Node3D = %World
 @onready var _camera: Camera3D = %Camera
@@ -643,9 +667,9 @@ func _build() -> void:
 				_add_prop(cell)
 			if not _level.is_open(cell):
 				continue
-			if _level.room_at(cell) >= 0 and cell == _room_centre(_level.room_at(cell)):
-				if _has_loot(_level.room_at(cell)):
-					_add_chest(cell)
+			var room := _level.room_at(cell)
+			if room >= 0 and cell == _room_centre(room) and _has_loot(room):
+				_add_chest(cell, room)
 			for step in DungeonWalker.STEP.values():
 				var neighbour: Vector2i = cell + step
 				if _level.is_closed_door(neighbour):
@@ -654,6 +678,11 @@ func _build() -> void:
 					_add_wall(cell, step, _frame_material)
 				elif not _level.is_open(neighbour):
 					_add_wall(cell, step, _wall_material)
+	for room in _level.room_count():
+		var spot := _prop_cell(room)
+		if not _has_loot(room):
+			_add_furniture(spot, room)
+		_add_torch(spot)
 
 
 func _clear_world() -> void:
@@ -682,7 +711,7 @@ func _add_wall(cell: Vector2i, step: Vector2i, material: Material) -> void:
 	_world.add_child(wall)
 
 
-## The centre cell of a room, where the chest stands.
+## The centre cell of a room, where the chest or the prop stands.
 func _room_centre(room: int) -> Vector2i:
 	var rect: Rect2i = _level.rooms[room]
 	return rect.position + Vector2i(
@@ -690,16 +719,110 @@ func _room_centre(room: int) -> Vector2i:
 	)
 
 
-## A chest on the middle of a room that still holds a hoard. The model is scaled
-## to the cell and stands on the floor.
-func _add_chest(cell: Vector2i) -> void:
-	var chest := CHEST_SCENE.instantiate() as Node3D
-	_world.add_child(chest)
-	var box := _mesh_box(chest)
-	var scale := CHEST_WIDTH / box.size.x
-	chest.scale = Vector3.ONE * scale
-	chest.position = Vector3(cell.x + 0.5, -box.position.y * scale, cell.y + 0.5)
-	_unshade(chest)
+## A chest on the middle of a room that still holds a hoard: the gold chest in the
+## vault and the master's room, the plain one elsewhere.
+func _add_chest(cell: Vector2i, room: int) -> void:
+	var gold := _role_of(room) in [DungeonGen.Role.TREASURE, DungeonGen.Role.BOSS]
+	_add_model(CHEST_GOLD_SCENE if gold else CHEST_SCENE, cell)
+
+
+## A cell of the room that touches a wall, so a prop stands out of the way and not
+## in the middle.
+func _prop_cell(room: int) -> Vector2i:
+	var rect: Rect2i = _level.rooms[room]
+	var cells: Array[Vector2i] = []
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			var cell := Vector2i(x, y)
+			if not _level.is_open(cell) or _level.is_stairs(cell) or _level.has_prop(cell):
+				continue
+			for step in DungeonWalker.STEP.values():
+				if not _level.is_open(cell + step):
+					cells.append(cell)
+					break
+	if cells.is_empty():
+		return _room_centre(room)
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash("%d:%d" % [_level.seed, room])
+	return cells[dice.randi_range(0, cells.size() - 1)]
+
+
+## A torch on the wall beside a cell, so the room has some light.
+func _add_torch(cell: Vector2i) -> void:
+	for step in DungeonWalker.STEP.values():
+		if _level.is_open(cell + step):
+			continue
+		var torch := TORCH_SCENE.instantiate() as Node3D
+		_world.add_child(torch)
+		torch.scale = Vector3.ONE * (TORCH_HEIGHT / _mesh_box(torch).size.y)
+		# The torch hangs just off the wall face, so its bracket touches the wall.
+		torch.position = Vector3(
+			cell.x + 0.5 + step.x * 0.45, TORCH_Y, cell.y + 0.5 + step.y * 0.45
+		)
+		torch.rotation.y = atan2(-float(step.x), -float(step.y))
+		_unshade(torch)
+		_add_glow(torch.position + Vector3(0.0, TORCH_HEIGHT * 0.45, 0.0))
+		return
+
+
+## A soft round glow at a flame, so a torch reads as light in a room with none.
+func _add_glow(at: Vector3) -> void:
+	var glow := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.9, 0.9)
+	glow.mesh = quad
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	material.albedo_texture = _glow_texture()
+	glow.material_override = material
+	glow.position = at
+	_world.add_child(glow)
+
+
+## The round patch of warm light, built once and shared by every torch.
+static var _glow: GradientTexture2D
+
+
+## A round patch of warm light that fades to nothing at its edge.
+static func _glow_texture() -> GradientTexture2D:
+	if _glow == null:
+		var gradient := Gradient.new()
+		gradient.set_color(0, Color(1.0, 0.62, 0.2, 0.5))
+		gradient.set_color(1, Color(1.0, 0.62, 0.2, 0.0))
+		_glow = GradientTexture2D.new()
+		_glow.gradient = gradient
+		_glow.fill = GradientTexture2D.FILL_RADIAL
+		_glow.fill_from = Vector2(0.5, 0.5)
+		_glow.fill_to = Vector2(1.0, 0.5)
+	return _glow
+
+
+## Barrels and crates fill some rooms that hold no hoard, so the floor is not bare.
+func _add_furniture(cell: Vector2i, room: int) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash("%d:%d" % [_level.seed, room])
+	if dice.randf() < 0.33:
+		return
+	var scene: PackedScene = PROP_SCENES[dice.randi_range(0, PROP_SCENES.size() - 1)]
+	_add_model(scene, cell, SKULL_BOX if scene == SKULL_SCENE else MODEL_BOX)
+
+
+## A model of the pack on a cell: scaled to fit `box_size` and standing on the floor.
+## The dungeon has no light, so its materials are made unshaded.
+func _add_model(scene: PackedScene, cell: Vector2i, box_size := MODEL_BOX) -> void:
+	var model := scene.instantiate() as Node3D
+	_world.add_child(model)
+	var box := _mesh_box(model)
+	var fit := minf(
+		box_size.x / box.size.x, minf(box_size.y / box.size.y, box_size.z / box.size.z)
+	)
+	# A small model keeps its own size, so a bucket stays a bucket.
+	var scale := minf(fit, 1.0)
+	model.scale = Vector3.ONE * scale
+	model.position = Vector3(cell.x + 0.5, -box.position.y * scale, cell.y + 0.5)
+	_unshade(model)
 
 
 ## The box round every mesh under a node, in the world.
