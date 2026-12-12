@@ -90,6 +90,15 @@ func _run() -> void:
 	_int(map.seen_count(), 2, "a second cell is added")
 	_expect(map.cell_rect(Vector2i(3, 2)) == Rect2(24, 16, 8, 8), "cell 3,2 lands at 24,16")
 	map.show_party(level.start, DungeonWalker.Facing.EAST)
+	# A stair cell carries a bold mark, and the mark knows which way it goes.
+	map.set_stairs(level.stairs_up, level.stairs_down)
+	var up_cell: Vector2i = level.stairs_cell(false)
+	var down_cell: Vector2i = level.stairs_cell(true)
+	_expect(map.is_stair(up_cell), "the stairs up carry a mark on the map")
+	_expect(map.is_stair(down_cell), "the stairs down carry a mark on the map")
+	_expect(not map.stairs_down(up_cell), "the mark of the stairs up goes up")
+	_expect(map.stairs_down(down_cell), "the mark of the stairs down goes down")
+	_expect(not map.is_stair(Vector2i(0, 0)), "a rock cell carries no stair mark")
 	map.free()
 
 	# The map follows the party over a deep level, so the party never walks off it.

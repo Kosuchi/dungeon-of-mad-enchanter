@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/combat/combat_view.tscn" id="5_combat"]
 [ext_resource type="PackedScene" path="res://scenes/town/town_view.tscn" id="6_town"]
 [ext_resource type="PackedScene" path="res://scenes/ui/options_view.tscn" id="7_options"]
+[ext_resource type="PackedScene" path="res://scenes/ui/sheet_view.tscn" id="8_sheet"]
 
 [node name="Main" type="Control" unique_id=468020716]
 layout_mode = 3
@@ -76,5 +77,9 @@ unique_name_in_owner = true
 layout_mode = 2
 
 [node name="OptionsView" parent="." unique_id=482896376 instance=ExtResource("7_options")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="SheetView" parent="." unique_id=1785920114 instance=ExtResource("8_sheet")]
 unique_name_in_owner = true
 layout_mode = 1

@@ -41,6 +41,19 @@ const CHAIR_SCENE := preload("res://art/dungeon/chair.glb")
 const TABLE_SCENE := preload("res://art/dungeon/table.glb")
 const BANNER_SCENE := preload("res://art/dungeon/banner.glb")
 const TORCH_SCENE := preload("res://art/dungeon/torch.glb")
+const STAIRS_SCENE := preload("res://art/dungeon/stairs.glb")
+## The box an up stair takes: a little less than a cell wide, low enough to see over,
+## and a little longer than a cell, so the steps read as a stair.
+const STAIRS_BOX := Vector3(0.9, 0.5, 1.2)
+## The open stair of a stair down. It has no rail, so its steps show when it sinks
+## into a hole in the floor.
+const STAIRS_OPEN_SCENE := preload("res://art/dungeon/stairs_open.glb")
+## A stair down is smaller than its cell, so the dark hole shows round all of it.
+const STAIRS_DOWN_BOX := Vector3(0.55, 0.35, 0.75)
+## How far below the floor the dark bottom of a stair pit lies.
+const PIT_DEPTH := -0.6
+## The stone of the dungeon, laid over the light stone of the stair model.
+const STAIRS_TINT := Color(0.30, 0.29, 0.27)
 ## What a room without a hoard may hold.
 const PROP_SCENES := [
 	BARREL_SCENE,
@@ -55,6 +68,8 @@ const PROP_SCENES := [
 const MODEL_BOX := Vector3(0.6, 0.9, 0.6)
 ## A skull is small, so it gets a box of its own.
 const SKULL_BOX := Vector3(0.3, 0.3, 0.3)
+## A barrel stands too tall for the room, so it takes half of the prop box.
+const BARREL_BOX := MODEL_BOX * 0.5
 ## How tall a wall torch hangs, and how high its middle is, in cells.
 const TORCH_HEIGHT := 0.5
 const TORCH_Y := 0.75
@@ -87,6 +102,9 @@ var _props: Dictionary[Vector2i, Node3D] = {}
 ## The stairs cell that already sent the party to town, so arriving on the stairs
 ## from below does not send it again.
 var _town_sent := Vector2i(-1, -1)
+## The stair models, keyed by cell, with the pivot that turns them towards the party.
+## The level says which of them go down.
+var _stairs: Dictionary[Vector2i, Node3D] = {}
 ## Where the purse and the stash are kept. Tests point this at a scratch file.
 var town_path := TownSave.PATH
 ## The cell the party stood on when it went down, by depth. A generated level has
@@ -107,10 +125,11 @@ var _wall_material: ShaderMaterial
 var _door_material: ShaderMaterial
 var _frame_material: ShaderMaterial
 var _floor_material: ShaderMaterial
-var _stairs_material := _flat(Color("15171b"))
 var _prop_material := _flat(Color("2b2924"))
 var _water_material := _flat(Color("101a1e"))
 var _ceiling_material := _flat(Color("1c1e22"))
+## The dark bottom of the pit under a stair down.
+var _pit_material := _flat(Color("04050a"))
 
 
 func _ready() -> void:
@@ -136,6 +155,7 @@ func _enter(depth: int, narrate := true, spawn := Vector2i(-1, -1)) -> void:
 	_clear_world()
 	_map.clear()
 	_map.set_level(Vector2i(_level.width, _level.height))
+	_map.set_stairs(_level.stairs_up, _level.stairs_down)
 	_talk.reset()
 	_show_lore()
 	_build()
@@ -253,6 +273,7 @@ func _apply(notice: String = "", narrate := true) -> void:
 	_camera.rotation = Vector3(0.0, YAW[_walker.facing], 0.0)
 	for spot in _props:
 		_props[spot].visible = spot != cell
+	_turn_stairs(cell)
 	var text := "Level %d. Cell %d,%d facing %s. %s ahead." % [
 		_level.depth + 1,
 		cell.x,
@@ -473,6 +494,7 @@ func resume(state: Dictionary) -> bool:
 	_clear_world()
 	_map.clear()
 	_map.set_level(Vector2i(_level.width, _level.height))
+	_map.set_stairs(_level.stairs_up, _level.stairs_down)
 	_talk.reset()
 	_show_lore()
 	_build()
@@ -664,16 +686,42 @@ func _reveal_around(cell: Vector2i) -> void:
 			_map.reveal(cell + step)
 
 
+## The floor of every open cell, one tile at a time, so the cell of a stair down is a
+## hole. The flagstone shader reads the world position, so the tiles join without a
+## seam.
+func _add_floor() -> void:
+	for y in _level.height:
+		for x in _level.width:
+			var cell := Vector2i(x, y)
+			if not _level.is_open(cell):
+				continue
+			if _level.is_stairs_down(cell):
+				_add_tile(cell, PIT_DEPTH, _pit_material)
+			else:
+				_add_tile(cell, 0.0, _floor_material)
+
+
+## One flagstone tile of one cell, at a height.
+func _add_tile(cell: Vector2i, high: float, material: Material) -> void:
+	var tile := MeshInstance3D.new()
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(CELL_SIZE, CELL_SIZE)
+	tile.mesh = mesh
+	tile.material_override = material
+	tile.position = Vector3(cell.x + 0.5, high, cell.y + 0.5)
+	_world.add_child(tile)
+
+
 ## One box for every side of an open cell that faces a wall or a door, plus a floor
-## and a ceiling for the whole level.
+## with a hole under each stair down, and a ceiling for the level.
 func _build() -> void:
-	_add_plane(_level.width, _level.height, 0.0, _floor_material, false)
+	_add_floor()
 	_add_plane(_level.width, _level.height, CELL_SIZE, _ceiling_material, true)
 	for y in _level.height:
 		for x in _level.width:
 			var cell := Vector2i(x, y)
 			if _level.is_stairs(cell):
-				_add_stair_patch(cell)
+				_add_stairs(cell, _level.is_stairs_down(cell))
 			if _level.has_prop(cell):
 				_add_prop(cell)
 			if not _level.is_open(cell):
@@ -700,6 +748,7 @@ func _build() -> void:
 
 func _clear_world() -> void:
 	_props.clear()
+	_stairs.clear()
 	for child in _world.get_children():
 		_world.remove_child(child)
 		child.queue_free()
@@ -820,7 +869,12 @@ func _add_furniture(cell: Vector2i, room: int) -> void:
 	if dice.randf() < 0.33:
 		return
 	var scene: PackedScene = PROP_SCENES[dice.randi_range(0, PROP_SCENES.size() - 1)]
-	var model := _add_model(scene, cell, SKULL_BOX if scene == SKULL_SCENE else MODEL_BOX)
+	var box := MODEL_BOX
+	if scene == SKULL_SCENE:
+		box = SKULL_BOX
+	elif scene == BARREL_SCENE:
+		box = BARREL_BOX
+	var model := _add_model(scene, cell, box)
 	# A small turn, so the props do not all face the same way.
 	model.rotation.y = dice.randf_range(-PI / 4.0, PI / 4.0)
 	_props[cell] = model
@@ -856,10 +910,13 @@ func _mesh_box(node: Node) -> AABB:
 
 
 ## The dungeon draws with unshaded materials, so the model's own materials are
-## copied into unshaded ones that keep their colour.
-func _unshade(node: Node) -> void:
+## copied into unshaded ones that keep their colour. A `tint` tones the light stone
+## of the pack down to the stone of the dungeon.
+func _unshade(node: Node, tint := Color.WHITE) -> void:
 	for child in node.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node := child as MeshInstance3D
+		if mesh_node.mesh == null:
+			continue
 		for i in mesh_node.mesh.get_surface_count():
 			var source := mesh_node.mesh.surface_get_material(i) as StandardMaterial3D
 			if source == null:
@@ -867,6 +924,7 @@ func _unshade(node: Node) -> void:
 			var flat := source.duplicate() as StandardMaterial3D
 			flat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			flat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			flat.albedo_color = flat.albedo_color * tint
 			mesh_node.set_surface_override_material(i, flat)
 
 
@@ -896,15 +954,58 @@ func _add_prop(cell: Vector2i) -> void:
 	_world.add_child(water)
 
 
-## A dark square over the floor, so the stairs read as a hole in the ground.
-func _add_stair_patch(cell: Vector2i) -> void:
-	var patch := MeshInstance3D.new()
-	var mesh := PlaneMesh.new()
-	mesh.size = Vector2(CELL_SIZE, CELL_SIZE)
-	patch.mesh = mesh
-	patch.material_override = _stairs_material
-	patch.position = Vector3(cell.x + 0.5, 0.02, cell.y + 0.5)
-	_world.add_child(patch)
+## One flight of the pack on a stair cell (PLAN.md, M4). The flight turns to the
+## party. A stair up climbs away from it, and stands on the floor. A stair down puts
+## its top tread at the floor line and falls away into the hole of its cell, so the
+## party looks down the steps.
+func _add_stairs(cell: Vector2i, down: bool) -> void:
+	var model := (STAIRS_OPEN_SCENE if down else STAIRS_SCENE).instantiate() as Node3D
+	# The model's middle sits off its own origin, so it hangs under a pivot that is
+	# put on the cell centre. The pivot turns, and the flight stays on its cell. The
+	# box is measured while the pivot stands at the origin, so it is the model's own.
+	var pivot := Node3D.new()
+	_world.add_child(pivot)
+	pivot.add_child(model)
+	var box := _mesh_box(model)
+	var room := STAIRS_DOWN_BOX if down else STAIRS_BOX
+	var fit := minf(room.x / box.size.x, minf(room.y / box.size.y, room.z / box.size.z))
+	# The open stair is small at its own size, so it may grow to fill its cell.
+	var fit_scale := minf(fit, 2.5)
+	var middle := box.position + box.size * 0.5
+	model.scale = Vector3.ONE * fit_scale
+	model.position = Vector3(
+		-middle.x * fit_scale,
+		(-box.size.y * fit_scale) if down else -box.position.y * fit_scale,
+		-middle.z * fit_scale,
+	)
+	_unshade(model, STAIRS_TINT)
+	pivot.position = Vector3(cell.x + 0.5, 0.0, cell.y + 0.5)
+	_stairs[cell] = pivot
+
+
+## The stairs face the party, so the steps read from where it stands: a stair down
+## puts its top tread nearest, and the steps fall away under the floor; a stair up
+## turns round, so its steps climb away. Standing on the stairs keeps their turn.
+func _turn_stairs(party_cell: Vector2i) -> void:
+	for spot in _stairs:
+		if spot == party_cell:
+			continue
+		var facing := _facing_of(party_cell - spot)
+		if facing < 0:
+			continue
+		var down := _level.is_stairs_down(spot)
+		var pivot: Node3D = _stairs[spot]
+		pivot.rotation.y = YAW[facing] + (0.0 if down else PI)
+
+
+## The facing that looks from one cell towards another. The longer side wins, so a
+## party off a straight line still turns the stairs.
+func _facing_of(offset: Vector2i) -> int:
+	if offset == Vector2i.ZERO:
+		return -1
+	if absi(offset.x) >= absi(offset.y):
+		return DungeonWalker.Facing.EAST if offset.x > 0 else DungeonWalker.Facing.WEST
+	return DungeonWalker.Facing.SOUTH if offset.y > 0 else DungeonWalker.Facing.NORTH
 
 
 func _add_plane(columns: int, rows: int, y: float, material: Material, face_down: bool) -> void:

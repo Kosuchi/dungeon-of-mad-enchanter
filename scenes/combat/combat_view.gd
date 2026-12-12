@@ -714,6 +714,12 @@ func _check_end() -> void:
 	fight_over.emit()
 
 
+## True when the fight on the board was won, so the caller can pay what the fallen
+## leave behind.
+func won() -> bool:
+	return battle != null and battle.outcome() == "victory"
+
+
 ## Keeps the XP the battle paid, so it survives a restart.
 func _save_party() -> void:
 	var members: Array[Character] = []

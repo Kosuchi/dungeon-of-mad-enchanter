@@ -21,8 +21,12 @@ var mode: Mode = Mode.PARTY
 var game_path := GameSave.PATH
 ## True while the options screen holds the game.
 var _options_open := false
+## True while the character sheet holds the game.
+var _sheet_open := false
 ## The room the party is fighting in, or -1 when no fight came from the dungeon.
 var _fight_room := -1
+## The fight on the board, kept so a win can pay what the fallen leave behind.
+var _fight_encounter: EncounterData = null
 ## True while a fight holds the screen. The fight always comes from the Dungeon, so
 ## that is the mode it goes back to.
 var _fighting := false
@@ -59,9 +63,13 @@ func _ready() -> void:
 	%OptionsView.load_requested.connect(_load_game)
 	%OptionsView.quit_requested.connect(_quit_game)
 	%OptionsView.closed.connect(_close_options)
+	%SheetView.party_path = %PartyView.save_path
+	%SheetView.town_path = %PartyView.town_path
+	%SheetView.closed.connect(_close_sheet)
+	%SheetView.message.connect(_log.add_line)
 
 	_log.add_line("Dungeon of the Mad Enchanter - test build", MessageLog.Kind.SYSTEM)
-	_log.add_line("Press Escape for the options screen.", MessageLog.Kind.INFO)
+	_log.add_line("Press Escape for the options screen, and C for the character sheet.", MessageLog.Kind.INFO)
 	_apply_mode()
 
 
@@ -116,14 +124,19 @@ func _note_work_done() -> void:
 ## The party walked into a room with a fight in it: say so, then fight it.
 func _on_fight_found(room: int, encounter: EncounterData, shape: Array = []) -> void:
 	_fight_room = room
+	_fight_encounter = encounter
 	_fighting = true
 	_log.add_line(encounter.line, MessageLog.Kind.WARN)
 	%CombatView.start_encounter(encounter, null, shape)
 	_apply_mode()
 
 
-## The fight is decided: the room is clear of goblins, and the party walks on.
+## The fight is decided: the room is clear of goblins, and the party walks on. The
+## fallen leave their coin and their goods, and the party takes them.
 func _on_fight_over() -> void:
+	var won: bool = %CombatView.won()
+	var encounter := _fight_encounter
+	_fight_encounter = null
 	if _fight_room >= 0:
 		%ExploreView.clear_room(_fight_room)
 		_fight_room = -1
@@ -133,10 +146,45 @@ func _on_fight_over() -> void:
 	Sound.play("won")
 	_apply_mode()
 	_log.add_line("Mode: %s" % MODES[mode].name, MessageLog.Kind.SYSTEM)
+	if won:
+		var drop := _pay_loot(encounter)
+		# A fight that leaves only scraps writes the log line and walks on.
+		if Loot.worth_handing(drop):
+			_show_loot(drop)
+
+
+## What the fallen leave behind goes into the purse and the bag (PLAN.md, M7). Hands
+## back the drop, so the loot sheet can name it.
+func _pay_loot(encounter: EncounterData) -> Dictionary:
+	if encounter == null:
+		return {}
+	var drop := Loot.fight(encounter, randi())
+	var items: Array = drop.get("items", [])
+	if int(drop.get("copper", 0)) <= 0 and items.is_empty():
+		return drop
+	var wallet := TownSave.new()
+	wallet.load_town(%PartyView.town_path)
+	wallet.purse.add(int(drop.get("copper", 0)))
+	for path in items:
+		wallet.stash.append(String(path))
+	wallet.write(%PartyView.town_path)
+	_log.add_line(String(drop.get("text", "")), MessageLog.Kind.INFO)
+	return drop
+
+
+## The fallen left goods: the sheet opens as the loot sheet, so the party hands each
+## thing to a hero at once. C closes it, as the plain sheet.
+func _show_loot(drop: Dictionary) -> void:
+	_sheet_open = true
+	%SheetView.open_loot(int(drop.get("copper", 0)), drop.get("items", []))
+	_apply_mode()
+	_log.add_line(
+		"Loot sheet. Press 1 to 4 for a hero, then Equip. C closes it.", MessageLog.Kind.INFO
+	)
 
 
 func set_mode(new_mode: Mode) -> void:
-	if _fighting or _options_open or new_mode == mode:
+	if _fighting or _options_open or _sheet_open or new_mode == mode:
 		return
 	mode = new_mode
 	_apply_mode()
@@ -144,10 +192,12 @@ func set_mode(new_mode: Mode) -> void:
 
 
 func _apply_mode() -> void:
+	var covered := _fighting or _options_open or _sheet_open
 	for m in MODES:
-		_views[m].visible = not _fighting and not _options_open and m == mode
+		_views[m].visible = not covered and m == mode
 	%CombatView.visible = _fighting
 	%OptionsView.visible = _options_open
+	%SheetView.visible = _sheet_open
 	# The music follows the screen: a fight has its own, the deep has its own.
 	if _fighting:
 		Sound.music("battle")
@@ -161,11 +211,40 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
+	# C opens the character sheet and closes it again. The sheet takes its own keys
+	# while it stands open, so this only opens it.
+	if key.keycode == KEY_C:
+		_open_sheet()
+		get_viewport().set_input_as_handled()
+		return
 	# Escape opens the options screen. The town counter takes Escape first when it
 	# is open, so the counter closes before the screen opens.
 	if key.keycode == KEY_ESCAPE:
 		_open_options()
 		get_viewport().set_input_as_handled()
+
+
+## The character sheet shows every hero of the party, and the bag the party owns.
+## It needs a game that runs, and no fight on the screen.
+## A player's C while the sheet is open is taken by the sheet itself, which closes it.
+## The sheet also closes here, so a caller that hands the key straight to main sees the
+## same toggle.
+func _open_sheet() -> void:
+	if _sheet_open:
+		_close_sheet()
+		return
+	if _fighting or _options_open or mode == Mode.PARTY:
+		return
+	_sheet_open = true
+	%SheetView.open()
+	_apply_mode()
+
+
+func _close_sheet() -> void:
+	if not _sheet_open:
+		return
+	_sheet_open = false
+	_apply_mode()
 
 
 ## The options screen: sound, window, save, load, quit and a rest where the party

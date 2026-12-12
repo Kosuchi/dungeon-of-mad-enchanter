@@ -63,6 +63,41 @@ static func equip(hero: Character, item: ItemData) -> ItemData:
 	return old
 
 
+## Takes the piece in `slot` off the hero and hands it back, so the caller can put
+## it in the bag and another hero can take it. Null when the slot is empty.
+static func take_off(hero: Character, slot: int) -> ItemData:
+	if hero == null:
+		return null
+	var old: ItemData = null
+	match slot:
+		Slot.WEAPON:
+			old = hero.weapon
+			hero.weapon = null
+		Slot.ARMOR:
+			old = hero.worn_armor
+			hero.worn_armor = null
+		Slot.SHIELD:
+			old = hero.shield
+			hero.shield = null
+	return old
+
+
+## The hero puts on the bag item at `index`, and the piece it replaces goes back
+## in the bag at the same place. False, with nothing moved, when the item cannot
+## be worn. The caller saves the party and the bag.
+static func wear_from_bag(hero: Character, bag: Array[String], index: int) -> bool:
+	if hero == null or index < 0 or index >= bag.size():
+		return false
+	var item := load(bag[index]) as ItemData
+	if item == null or not can_wear(item):
+		return false
+	bag.remove_at(index)
+	var old := equip(hero, item)
+	if old != null and old.resource_path != "":
+		bag.insert(index, old.resource_path)
+	return true
+
+
 ## What a rune adds, in words, for the bag row.
 static func rune_note(item: ItemData) -> String:
 	match item.rune_kind:

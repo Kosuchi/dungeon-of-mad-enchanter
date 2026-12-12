@@ -80,6 +80,11 @@ func _run() -> void:
 	_expect(FileAccess.file_exists(SAVE), "the party file keeps the XP")
 	_expect(main.mode == main.Mode.EXPLORE, "the party goes back to the dungeon")
 
+	# Goods open the loot sheet over the dungeon. C closes it, and the dungeon is back.
+	if main._sheet_open:
+		main._unhandled_key_input(_event(KEY_C))
+	_expect(not main._sheet_open, "no sheet stands over the dungeon after the fight")
+
 	# The board goes away after the fight, and the same fight never pays again.
 	_expect(not combat.visible, "the board goes out of sight after the fight")
 	_expect(explore.visible, "the dungeon is back")
@@ -105,10 +110,14 @@ func _run() -> void:
 
 
 func _key(view: Node, code: Key) -> void:
+	view._input(_event(code))
+
+
+func _event(code: Key) -> InputEventKey:
 	var event := InputEventKey.new()
 	event.keycode = code
 	event.pressed = true
-	view._input(event)
+	return event
 
 
 func _clear_save() -> void:

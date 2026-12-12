@@ -138,6 +138,12 @@ func _resolve_fight() -> void:
 	await process_frame
 	await process_frame
 	_expect(not _combat.visible, "the fight in %s is over" % level.room_name(here))
+	# Goods open the loot sheet over the dungeon, as in play. C closes it, so the
+	# walk goes on.
+	if _main._sheet_open:
+		_main._unhandled_key_input(_event(KEY_C))
+		await process_frame
+	_expect(not _main._sheet_open, "the loot sheet closes after the fight in %s" % level.room_name(here))
 
 
 ## Saves the frame as a PNG in the project's screenshots folder. A headless run has
@@ -220,10 +226,14 @@ func _path(level: DungeonLevel, from: Vector2i, to: Vector2i) -> Array[Vector2i]
 
 
 func _key(view: Node, code: Key) -> void:
+	view._input(_event(code))
+
+
+func _event(code: Key) -> InputEventKey:
 	var event := InputEventKey.new()
 	event.keycode = code
 	event.pressed = true
-	view._input(event)
+	return event
 
 
 func _clear_save() -> void:

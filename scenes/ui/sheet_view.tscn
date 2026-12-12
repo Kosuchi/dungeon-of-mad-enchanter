@@ -1,0 +1,152 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/sheet_view.gd" id="1_sheet"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.075, 0.082, 0.094, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.23, 0.26, 0.31, 1)
+
+[node name="SheetView" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_sheet")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.72)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 24
+
+[node name="Panel" type="PanelContainer" parent="Margin"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Inner" type="MarginContainer" parent="Margin/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="Page" type="ScrollContainer" parent="Margin/Panel/Inner"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Column" type="VBoxContainer" parent="Margin/Panel/Inner/Page"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Margin/Panel/Inner/Page/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Character sheet"
+
+[node name="Deck" type="Label" parent="Margin/Panel/Inner/Page/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 2
+text = ""
+
+[node name="Loot" type="Label" parent="Margin/Panel/Inner/Page/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.94, 0.83, 0.48, 1)
+autowrap_mode = 2
+text = ""
+
+[node name="Row" type="HBoxContainer" parent="Margin/Panel/Inner/Page/Column"]
+layout_mode = 2
+theme_override_constants/separation = 14
+size_flags_vertical = 3
+
+[node name="Body" type="Label" parent="Margin/Panel/Inner/Page/Column/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 2
+text = ""
+
+[node name="Right" type="VBoxContainer" parent="Margin/Panel/Inner/Page/Column/Row"]
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+
+[node name="WornTitle" type="Label" parent="Margin/Panel/Inner/Page/Column/Row/Right"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Worn"
+
+[node name="WornLabel" type="Label" parent="Margin/Panel/Inner/Page/Column/Row/Right"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(330, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 2
+text = ""
+
+[node name="Worn" type="VBoxContainer" parent="Margin/Panel/Inner/Page/Column/Row/Right"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="BagTitle" type="Label" parent="Margin/Panel/Inner/Page/Column/Row/Right"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Bag"
+
+[node name="Bag" type="VBoxContainer" parent="Margin/Panel/Inner/Page/Column/Row/Right"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="CoinLabel" type="Label" parent="Margin/Panel/Inner/Page/Column/Row/Right"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = ""
+
+[node name="Note" type="Label" parent="Margin/Panel/Inner/Page/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+autowrap_mode = 2
+text = ""
+
+[node name="Hint" type="Label" parent="Margin/Panel/Inner/Page/Column"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+autowrap_mode = 2
+text = "1 to 4 choose a hero. The arrows move between the buttons, and Enter presses one. C or Escape closes the sheet."

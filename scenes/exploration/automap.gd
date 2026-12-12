@@ -12,8 +12,15 @@ const FLOOR_COLOR := Color("6b6350")
 const PARTY_COLOR := Color("e8d27a")
 const BACKGROUND_COLOR := Color("101216")
 const FRAME_COLOR := Color("3a4350")
+## A stair stands out in bold: the whole cell is filled with a bright colour. A stair
+## down also carries a dark bar across its middle, the mouth of the hole its steps
+## fall into.
+const STAIR_UP_COLOR := Color("7ce87c")
+const STAIR_DOWN_COLOR := Color("ff8a3d")
 
 var _seen := {}
+## The stair cells, by cell: true when the steps go down.
+var _stairs := {}
 var _party_cell := Vector2i.ZERO
 var _party_step := Vector2i.ZERO
 var _level_size := Vector2i.ZERO
@@ -61,6 +68,26 @@ func show_party(cell: Vector2i, facing: int) -> void:
 	queue_redraw()
 
 
+## Tells the map where the stairs are, so each stair cell can stand out in bold.
+func set_stairs(up: Array, down: Array) -> void:
+	_stairs.clear()
+	for cell: Vector2i in up:
+		_stairs[cell] = false
+	for cell: Vector2i in down:
+		_stairs[cell] = true
+	queue_redraw()
+
+
+## True when the map holds a stair mark for `cell`.
+func is_stair(cell: Vector2i) -> bool:
+	return _stairs.has(cell)
+
+
+## True when the stair in `cell` goes down.
+func stairs_down(cell: Vector2i) -> bool:
+	return bool(_stairs.get(cell, false))
+
+
 ## Where a cell lands in the panel. Plain maths, so a headless test can read it.
 func cell_rect(cell: Vector2i) -> Rect2:
 	return Rect2(_origin + Vector2(cell) * CELL_PIXELS, Vector2(CELL_PIXELS, CELL_PIXELS))
@@ -92,6 +119,19 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), FRAME_COLOR, false, 1.0)
 	for cell in _seen:
 		draw_rect(cell_rect(cell).grow(-0.5), FLOOR_COLOR)
+	for cell in _stairs:
+		if not _seen.has(cell):
+			continue
+		var spot := cell_rect(cell)
+		var down: bool = _stairs[cell]
+		draw_rect(spot.grow(-0.5), STAIR_DOWN_COLOR if down else STAIR_UP_COLOR)
+		if down:
+			# The dark mouth of the hole the steps fall into.
+			var mouth := Rect2(
+				spot.position + Vector2(1.5, spot.size.y * 0.5 - 1.0),
+				Vector2(spot.size.x - 3.0, 2.0),
+			)
+			draw_rect(mouth, BACKGROUND_COLOR)
 	var party := cell_rect(_party_cell)
 	draw_rect(party.grow(-1.0), PARTY_COLOR)
 	var tip := party.get_center() + Vector2(_party_step) * CELL_PIXELS * 0.5

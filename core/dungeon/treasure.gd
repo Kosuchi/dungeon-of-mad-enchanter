@@ -130,7 +130,7 @@ static func _rng(depth: int, seed_value: int, room: int, role: int) -> RandomNum
 ## the hoard. With `dear`, the item comes from the dearest quarter of the pool, so
 ## a chest holds something worth the trip.
 static func _pick(rng: RandomNumberGenerator, cap: int, taken: Array[String], dear := false) -> String:
-	var pool := _pool(cap)
+	var pool := items_under(cap)
 	if dear and not pool.is_empty():
 		var top := 0
 		for entry in pool:
@@ -151,8 +151,9 @@ static func _pick(rng: RandomNumberGenerator, cap: int, taken: Array[String], de
 	return ""
 
 
-## Every item that can be looted, priced at or under `cap`.
-static func _pool(cap: int) -> Array:
+## Every item that can be looted, priced at or under `cap`. A chest and a won fight
+## ask here, so one pool of content serves both.
+static func items_under(cap: int) -> Array:
 	var list: Array = []
 	for entry in _items():
 		if int(entry["price"]) <= cap:

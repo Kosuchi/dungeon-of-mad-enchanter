@@ -832,6 +832,73 @@ Two skills have an action of their own:
   puts every hero before every foe in round 1, so the party gets the first turn.
   The log says which way the check went.
 
+### The character sheet and what the fallen drop
+
+C opens the character sheet (`scenes/ui/sheet_view.tscn`) over the town or the
+dungeon. It reads the party file and the town file, so it shows what the party has
+now: the numbers (`core/rules/sheet.gd` turns a hero into lines), the six scores,
+the 17 skills with their ranks, the talents with their rules sentences, the spells
+with the slots left today, and the gear in hand with its runes. Keys 1 to 4 choose
+a hero, and C or Escape closes the sheet. A fight takes C for a diagonal move, so
+the sheet waits until the fight is over, and the creation screen has no sheet yet.
+
+The bag under the gear block is the party's `stash` (`user://town.json`). Every
+item a hero can wear — a weapon, body armour or a shield — has an Equip button: the
+hero puts it on, the piece it replaces goes back into the bag in the same place,
+and the party file and the town file are written as one pair, so a failed write
+loses nothing. A class with no training in the armour's category still wears it,
+and the note under the bag says so.
+
+A worn piece also comes off: every piece the shown hero wears has a Take off button,
+and the piece goes back in the bag, so the party passes gear from hero to hero. Every
+bag row has a Drop button, and the party leaves that item behind. Both buttons write
+the party file and the town file as one pair, as the Equip button does. The game is
+played with keys, so the sheet is too: the focus lands on the first button, the arrow
+keys move between the buttons, and Enter or Space presses one. The page scrolls, so a
+long bag or a small window never pushes the note or the hint off the panel.
+
+After a won fight that leaves goods, the sheet opens as the loot sheet: the title
+says Loot and a gold line names what the fallen left, so the party hands each new
+thing to a hero at once. The tail of that line fits the drop: it offers Equip only
+when the drop holds a weapon, armour or shield, says Drop alone for a torch or a
+potion, and sends coin alone to the purse. It opens only when the drop holds something worth handing
+out: an item priced at `Loot.HAND_OUT_VALUE` (1 gp) or more. A fight that leaves only
+scraps, or coin alone, writes the log line and no sheet. C or Escape closes it as
+usual. `tools/sheet_check.gd` covers the three buttons and the loot sheet,
+`tools/loot_sheet_check.gd` wins a real fight on a seed that leaves scraps only and
+reads the shut sheet, the log line, the bag and the purse, and
+`tools/sheet_picture.gd` takes the two pictures.
+
+A won fight pays what the fallen leave (`core/dungeon/loot.gd`). The worth of a
+fight is the experience of its creatures, and a band of the table says what a fight
+of that worth pays, climbing from 15 cp for a skirmish to 50 gp in the deep. The
+coin goes into the purse. A fight has a 45% chance of a hoard of one thing, and
+every creature has a 30% chance of carrying a small thing of its own; the goods
+come from the same catalogue the chests use (`Treasure.items_under`). The seed is
+the fight, so a check can play a fight twice and read the same drop.
+`tools/drop_check.gd` covers the rule and `tools/sheet_check.gd` the screen.
+
+### The stairs show which way they go
+
+A stair cell holds a Quaternius stair (CC0, `art/dungeon/stairs.glb` and
+`stairs_open.glb`). The model hangs under a pivot on the cell centre, and
+`explore_view.STAIRS_BOX` or `STAIRS_DOWN_BOX` sets its size. The floor is drawn
+cell by cell (`_add_floor`), so the cell of a stair down is a hole with a dark
+bottom (`PIT_DEPTH`). The rail stair stands on the floor for a stair up. The open
+stair has no rail, so its steps show when it sinks into the hole of a stair down.
+The flight turns with the party: a stair down puts its top tread at the floor line
+and falls away, so the party looks down the steps; a stair up turns round, so the
+steps climb away. When the party stands on the stair cell, the flight keeps the
+turn it had. `tools/stairs_check.gd` reads the turn and the high end of each flight
+from all four sides of the stair, on both hand-made levels; `tools/stairs_picture.gd`
+takes the two pictures.
+
+The automap marks a stair cell in bold once the party has seen it: a green tile for
+a stair up, and an orange tile with a dark bar across its middle for a stair down,
+the mouth of the hole its steps fall into. The bright tile stands out from the brown
+floor tiles, so a stair is easy to spot on the map.
+
+
 ### The forge
 
 A smith's counter shows the recipes first (`core/town/crafting.gd`). A recipe

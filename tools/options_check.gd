@@ -196,7 +196,10 @@ func _run() -> void:
 	_options._input(_key_event(KEY_ESCAPE))
 	expect_options(false, "Escape closes the screen")
 	_main._unhandled_key_input(_key_event(KEY_C))
-	expect_options(false, "C no longer opens the screen")
+	expect_options(false, "C no longer opens the options screen")
+	_expect(_main.get_node("%SheetView").visible, "C opens the character sheet instead")
+	_main._unhandled_key_input(_key_event(KEY_C))
+	_expect(not _main.get_node("%SheetView").visible, "C closes the character sheet")
 
 	# Escape on the creation screen: the settings are there, save and load are not.
 	_main.set_mode(_main.Mode.PARTY)
