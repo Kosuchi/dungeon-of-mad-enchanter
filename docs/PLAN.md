@@ -751,7 +751,9 @@ from the woodcutter's hut, 2 meat from the hunter's lodge, 4 grain from the farm
 and 2 stone from the quarry (`Frontier.MATERIALS`). A day passes each time the
 party comes back from the dungeon: `Frontier.work` puts the material in the store,
 adds the rent and pays the upkeep from the purse, never below zero, and the log
-says what came in and what it cost. The woods panel shows the store and the cart,
+says what came in and what it cost. The day itself turns in `TownClock.turn`, never
+in the work, so the clock moves on every trip below whether a building stands or
+not. The woods panel shows the store and the cart,
 and Load fills the cart with one load of 20 units (`Frontier.load_cart`). The Open
 Market buys the load at the material prices — timber 3 sp, meat 5 sp, grain 2 sp,
 stone 4 sp a unit — so a trip below turns into a cart of goods and then into coin.
@@ -768,7 +770,12 @@ Square, ten named streets, a harbour and fourteen buildings, each with one door 
 a street. It is plain data with the same five calls the dungeon has, so the same
 `DungeonWalker` walks it. The Town mode draws the street in first person from the
 CC0 textures in `art/town/` (plaster wall, wooden door, cobbles, roof tiles; see
-`art/town/CREDITS.md`), with a tint and a name sign on every house. The party steps
+`art/town/CREDITS.md`), with a tint and a name sign on every house. Every building
+also hangs a trade sign beside its door: a dark board with the trade's own mark, so
+the smith shows an anvil, the tavern a mug, the temple a lantern and the inn a key.
+The marks are small pixel pictures drawn from plain data (`scenes/town/trade_signs.gd`)
+and turned into a texture with a nearest filter, so they need no picture file and
+carry no licence. The party steps
 on a doorstep and the line says "Press E to go in"; walking past a shop never
 stops the party. E (or walking into the door) opens the keeper's counter: the goods,
 the price in coin and a Buy button for each, and the party's own bag with a Sell
@@ -776,6 +783,38 @@ button that pays half.
 `core/town/town_shops.gd` decides what each counter keeps (the smith weapons, the
 armoury steel, the alchemist potions, the wizard scrolls and the enchanter runes),
 with a small markup on the dear counters and a lower buy-back at the pawn shop.
+Every counter sells more than it did: the catalogue is 73 items, so the general
+store keeps ale, stew, a bedroll, a tinderbox, a whetstone and iron spikes, the
+smith keeps a handaxe, a warhammer and a halberd, the wizard keeps three more
+scrolls, the alchemist a lesser and a greater draught, and the market and the pawn
+shop keep a silver cup, a brass candlestick and an old kingdom coin.
+
+**A share of a trade.** The party can put coin into a business and take a small
+part of its takings. Each counter that trades shows its share above its goods: a
+tenth costs 20 days of what the whole business takes in a day, and the party may
+own half of it at most. A smith takes 1 gp 6 sp a day, so a tenth of the forge
+costs 32 gp and pays 1 sp 6 cp a day. `core/town/enterprise.gd` holds the numbers
+and the rule, the shares live in the town file, and `TownClock.turn` pays them: it
+is the one place a day changes, so the shares gather on the same clock as the day,
+whether the day comes from a shift at the docks or a trip below. The temple and the
+city hall take no coin for their work, so they are no trade.
+
+**What a counter does besides sell.** Three counters carry a second action, and its
+button names the money:
+
+- The docks: **Work a shift**, which pays 1 sp 1 cp to 2 sp. A shift is a day of
+work, so the town clock turns and the trades pay the party its share of the day's
+takings. One shift a day, and the way home from the dungeon starts a new day. The
+counter names the day and the rule: "Day 3. A shift is a day of work: the clock
+turns and the shops pay your shares. A new shift comes after a trip to the dungeon."
+- The armoury: **Train the party**, 2 gp a hero. Every hero gets +1 armour class that
+holds until the next fight, as a shrine's guard does.
+- The tavern: **Lay a wager**, 1 gp a throw. 15 or better pays 3 gp, 10 or better
+pays the stake back, and anything lower loses it, so the house keeps the edge.
+
+The rules are pure in `TownService` (`action2`, `cost2`, `work`, `wager`) and
+`tools/town_actions_check.gd` covers them, the coin, the guard and the new day.
+
 `core/town/town_service.gd` adds the one action a counter has: the temple mends and
 the inn beds the party for a coin a hero (two silver a bed), and the tavern, the
 quay and the stable give a line of news. The city hall keeps one bounty on the

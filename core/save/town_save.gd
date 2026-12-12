@@ -7,7 +7,7 @@ extends RefCounted
 ## the purse and on the job on the notice board. JSON, so a player can read it.
 
 const PATH := "user://town.json"
-const VERSION := 4
+const VERSION := 5
 
 enum Status { OK, MISSING, CORRUPT }
 
@@ -32,6 +32,12 @@ var built: Array[String] = []
 var day := 0
 var stock := {}
 var cart := {}
+## The party's share of each town business it has bought into, in percent. The key
+## is the building kind as its number as a string; `Enterprise` reads and adds.
+var shares := {}
+## The shifts worked at the docks today. The way home from the dungeon starts a
+## new day, so the party may work once between two trips below.
+var shifts := 0
 
 
 ## Reads the file into this object. A missing file is an empty purse, and a
@@ -48,6 +54,8 @@ func load_town(path: String = PATH) -> void:
 	day = 0
 	stock = {}
 	cart = {}
+	shares = {}
+	shifts = 0
 	if not FileAccess.file_exists(path):
 		status = Status.MISSING
 		return
@@ -80,6 +88,8 @@ func from_data(data: Dictionary) -> void:
 	day = 0
 	stock = {}
 	cart = {}
+	shares = {}
+	shifts = 0
 	_read(data)
 
 
@@ -103,6 +113,8 @@ func _read(data: Dictionary) -> void:
 	day = maxi(int(data.get("day", 0)), 0)
 	stock = _units(data.get("stock", {}))
 	cart = _units(data.get("cart", {}))
+	shares = _units(data.get("shares", {}))
+	shifts = maxi(int(data.get("shifts", 0)), 0)
 	status = Status.OK
 
 
@@ -118,7 +130,7 @@ func _units(value) -> Dictionary:
 	return table
 
 
-## The purse, the bag and the frontier as the town file holds them.
+## The purse, the bag, the frontier and the shares as the town file holds them.
 func data() -> Dictionary:
 	return {
 		"version": VERSION,
@@ -133,6 +145,8 @@ func data() -> Dictionary:
 		"day": day,
 		"stock": stock,
 		"cart": cart,
+		"shares": shares,
+		"shifts": shifts,
 	}
 
 

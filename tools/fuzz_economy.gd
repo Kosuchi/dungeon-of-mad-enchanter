@@ -364,6 +364,7 @@ func _test_frontier_days() -> void:
 	var coin := wallet.purse.copper
 	for day in 10:
 		var result := Frontier.work(wallet)
+		TownClock.turn(wallet)
 		_expect(bool(result["done"]), "day %d of the frontier works" % (day + 1))
 		_expect(wallet.day == day + 1, "day %d counts once" % (day + 1))
 		var moved := coin - wallet.purse.copper

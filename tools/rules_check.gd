@@ -409,7 +409,7 @@ func _test_party() -> void:
 	_expect(classes[0].display_name == "Alchemist", "classes are sorted by name")
 
 	var weapons := PartyBuilder.weapons()
-	_int(weapons.size(), 10, "ten weapons to choose from")
+	_int(weapons.size(), 13, "thirteen weapons to choose from")
 	_int(PartyBuilder.armors().size(), 6, "six suits of armour to choose from")
 	_int(PartyBuilder.shields().size(), 2, "two shields to choose from")
 	_int(PartyBuilder.backgrounds().size(), 8, "eight backgrounds to choose from")

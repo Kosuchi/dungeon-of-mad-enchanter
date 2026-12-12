@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+display_name = "Warhammer"
+damage = "1d10"
+price_cp = 250
+description = "Blunt steel on a long haft. It does not cut. It does not need to."
+bulk = 1.0

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+display_name = "Jug of ale"
+kind = "gear"
+price_cp = 5
+description = "Small beer, warm. The Kettle's own brew."
+bulk = 0.2

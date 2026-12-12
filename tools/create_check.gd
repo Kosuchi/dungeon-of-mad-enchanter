@@ -46,7 +46,7 @@ func _run() -> void:
 	_expect(ancestry.item_count == 6, "six ancestries in the picker")
 	_expect(background.item_count == 8, "eight backgrounds in the picker")
 	_expect(class_option.item_count == 12, "twelve classes in the picker")
-	_expect(weapon.item_count == 10, "ten weapons in the picker")
+	_expect(weapon.item_count == 13, "thirteen weapons in the picker")
 	_expect(armor.item_count == 6, "six suits of armour in the picker")
 	_expect(shield.item_count == 2, "two shields in the picker")
 	_expect(roster.get_child_count() == 0, "the roster starts empty")

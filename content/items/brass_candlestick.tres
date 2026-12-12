@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+display_name = "Brass candlestick"
+kind = "treasure"
+price_cp = 120
+description = "Tarnished brass. It is still worth its weight."
+bulk = 0.2

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+display_name = "Halberd"
+damage = "1d10"
+price_cp = 180
+description = "Axe, hook and spike on one long pole. A rank of them stops a charge."
+bulk = 2.0

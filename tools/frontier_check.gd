@@ -135,6 +135,7 @@ func _test_work() -> void:
 	wallet.followers = Frontier.SETTLERS
 	wallet.purse = Purse.new(1000)
 	var day := Frontier.work(wallet)
+	TownClock.turn(wallet)
 	_expect(bool(day["done"]), "a built frontier works a day")
 	_expect(int(wallet.stock.get("timber", 0)) == 4, "a woodcutter's hut brings four timber")
 	_expect(int(day["tax"]) == 120, "the lodgings bring 1 gp 2 sp of rent")

@@ -110,6 +110,23 @@ const ITEMS := [
 	ITEM_DIR + "/wand_of_magic_missile.tres",
 	ITEM_DIR + "/waterskin.tres",
 	ITEM_DIR + "/wooden_shield.tres",
+	ITEM_DIR + "/ale.tres",
+	ITEM_DIR + "/bedroll.tres",
+	ITEM_DIR + "/brass_candlestick.tres",
+	ITEM_DIR + "/greater_healing_potion.tres",
+	ITEM_DIR + "/halberd.tres",
+	ITEM_DIR + "/handaxe.tres",
+	ITEM_DIR + "/iron_spikes.tres",
+	ITEM_DIR + "/lesser_healing_potion.tres",
+	ITEM_DIR + "/old_coin.tres",
+	ITEM_DIR + "/scroll_of_magic_missile.tres",
+	ITEM_DIR + "/scroll_of_shield.tres",
+	ITEM_DIR + "/scroll_of_soothe.tres",
+	ITEM_DIR + "/silver_cup.tres",
+	ITEM_DIR + "/stew.tres",
+	ITEM_DIR + "/tinderbox.tres",
+	ITEM_DIR + "/warhammer.tres",
+	ITEM_DIR + "/whetstone.tres",
 ]
 
 ## Every spell in the folder. Spells.SPELLS holds the same list for the rules.

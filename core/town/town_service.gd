@@ -10,6 +10,22 @@ extends RefCounted
 const MEND_PER_HERO := 100
 const BED_PER_HERO := 20
 
+## A shift on the quay pays 1 sp 1 cp to 2 sp, and one shift is all a day.
+const SHIFT_BASE := 10
+const SHIFT_RANGE := 10
+const MAX_SHIFTS := 1
+## The armoury charges 2 gp a hero for a day's drill, and the drill sets a guard
+## of 1 armour class that holds until the next fight.
+const TRAIN_PER_HERO := 200
+const TRAIN_GUARD := 1
+## The tavern's wager: a gold piece a throw. 15 or better pays 3 gp, 10 or better
+## pays the stake back, and anything lower loses it.
+const STAKE := 100
+const WAGER_WIN := 15
+const WAGER_PUSH := 10
+const WAGER_WIN_PAY := 300
+const WAGER_PUSH_PAY := 100
+
 ## The rumour and work lines, picked by a seeded roll so a visit repeats.
 const RUMOURS := [
 	"The cellar of the Hidden Store keeps its door shut after dark.",
@@ -62,6 +78,132 @@ static func action(kind: int) -> String:
 			return "Ask about a horse"
 		_:
 			return ""
+
+
+## The second action of a counter: work, drill or a wager. Empty when the counter
+## has only the one.
+static func action2(kind: int) -> String:
+	match kind:
+		TownMap.Kind.DOCKS:
+			return "Work a shift (pays %s to %s)" % [
+				Treasure.coins_text(SHIFT_BASE + 1), Treasure.coins_text(SHIFT_BASE + SHIFT_RANGE),
+			]
+		TownMap.Kind.ARMOURY:
+			return "Train the party (%s a hero)" % Treasure.coins_text(TRAIN_PER_HERO)
+		TownMap.Kind.TAVERN:
+			return "Lay a wager (%s a throw)" % Treasure.coins_text(STAKE)
+		_:
+			return ""
+
+
+## What the party must know before it takes the second action, as a tooltip on the
+## button: when a new shift comes, what the drill gives, how a wager pays.
+static func second_tip(kind: int) -> String:
+	match kind:
+		TownMap.Kind.DOCKS:
+			return (
+				"One shift a day. A shift is a day of work, so the clock turns and the shops "
+				+ "pay your shares. A new shift comes after a trip to the dungeon."
+			)
+		TownMap.Kind.ARMOURY:
+			return "Every hero gets +%d armour class from the drill. It holds until the next fight." % TRAIN_GUARD
+		TownMap.Kind.TAVERN:
+			return "%d or better pays %s. %d or better pays the stake back." % [
+				WAGER_WIN, Treasure.coins_text(WAGER_WIN_PAY), WAGER_PUSH,
+			]
+		_:
+			return ""
+
+
+## What the second action costs up front. A shift costs nothing, and a wager
+## costs the stake.
+static func cost2(kind: int, heroes: int) -> int:
+	match kind:
+		TownMap.Kind.ARMOURY:
+			return TRAIN_PER_HERO * maxi(heroes, 0)
+		TownMap.Kind.TAVERN:
+			return STAKE
+		_:
+			return 0
+
+
+## What one shift pays for a die roll of 1 to 10: 11 cp to 20 cp.
+static func shift_pay(roll: int) -> int:
+	return SHIFT_BASE + clampi(roll, 1, SHIFT_RANGE)
+
+
+## True when every hero already has the drill's guard, so a second drill would
+## take the coin and give nothing. An empty party is never drilled.
+static func drilled(members: Array) -> bool:
+	if members.is_empty():
+		return false
+	for hero in members:
+		if hero.guard < TRAIN_GUARD:
+			return false
+	return true
+
+
+## True while the party may still work today. The way home from the dungeon
+## starts a new day.
+static func can_work(wallet: TownSave) -> bool:
+	return wallet.shifts < MAX_SHIFTS
+
+
+## A shift on the quay. A shift is a day of work in town, so the town clock turns
+## and the trades pay the party its share of the day's takings. Returns
+##   done    true when the party worked
+##   pay     the coin the shift brought
+##   shares  the coin the day's trading brought
+##   text    the line for the counter and the log
+static func work(wallet: TownSave, roll: int) -> Dictionary:
+	if not can_work(wallet):
+		return {"done": false, "text": "The gang boss shakes her head. One shift a day is enough."}
+	var pay := shift_pay(roll)
+	wallet.purse.add(pay)
+	wallet.shifts += 1
+	# The shift is a day: the clock turns it and pays the shares with it.
+	var turned := TownClock.turn(wallet)
+	var text := "You work the quay from dawn to dusk. The pay is %s." % Treasure.coins_text(pay)
+	var shares := int(turned.get("paid", 0))
+	if shares > 0:
+		text += " The day turns, and your shares pay %s." % Treasure.coins_text(shares)
+	return {"done": true, "pay": pay, "shares": shares, "text": text}
+
+
+## One throw of the tavern's dice, against a roll of 1 to 20. The stake leaves the
+## purse and the winning goes back in. Returns
+##   done  true when the party made the throw
+##   roll  the die
+##   win   the coin the throw made, less the stake when it lost
+##   text  the line for the counter and the log
+static func wager(wallet: TownSave, roll: int) -> Dictionary:
+	if not wallet.purse.can_pay(STAKE):
+		return {"done": false, "text": "A wager costs %s. The purse is short." % Treasure.coins_text(STAKE)}
+	wallet.purse.spend(STAKE)
+	if roll >= WAGER_WIN:
+		wallet.purse.add(WAGER_WIN_PAY)
+		return {
+			"done": true,
+			"roll": roll,
+			"win": WAGER_WIN_PAY - STAKE,
+			"text": "You roll %d. Odo pays out %s, so the throw leaves you %s up." % [
+				roll, Treasure.coins_text(WAGER_WIN_PAY), Treasure.coins_text(WAGER_WIN_PAY - STAKE),
+			],
+		}
+	if roll >= WAGER_PUSH:
+		wallet.purse.add(WAGER_PUSH_PAY)
+		return {
+			"done": true,
+			"roll": roll,
+			"win": 0,
+			"text": "You roll %d. Odo pushes the stake back across the table." % roll,
+		}
+	return {
+		"done": true,
+		"roll": roll,
+		"win": -STAKE,
+		"text": "You roll %d. Odo sweeps the gold piece into his apron." % roll,
+	}
 
 
 ## What the action costs. A hero count of 0 costs nothing, so a mending with no

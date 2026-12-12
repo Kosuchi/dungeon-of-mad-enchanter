@@ -694,6 +694,7 @@ func _hall(town_path: String) -> Dictionary:
 func _woods_day(town_path: String) -> Dictionary:
 	var wallet := _wallet(town_path)
 	Frontier.work(wallet)
+	TownClock.turn(wallet)
 	wallet.write(town_path)
 	wallet = _wallet(town_path)
 	var units := Frontier.load_cart(wallet)

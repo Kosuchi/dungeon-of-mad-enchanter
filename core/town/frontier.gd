@@ -6,8 +6,9 @@ extends RefCounted
 ## spends coin and settlers on buildings. A building can need another one first,
 ## and every woodcutter's hut makes the next building cheaper.
 ##
-## A day passes each time the party comes back from the dungeon. Every building
-## that stands then brings its material and its rent, and pays its upkeep. The
+## A day passes each time the party comes back from the dungeon, and the day itself
+## turns in `TownClock.turn`, never here. Every building that stands then brings its
+## material and its rent, and pays its upkeep. The
 ## material waits in the store until the party loads the cart and sells the load
 ## in town.
 
@@ -222,7 +223,7 @@ static func build(id: String, built: Array, purse: Purse, followers: int) -> Dic
 ## A day's work at the frontier. Every building with a settler to work it brings
 ## its material into the store, and every building that stands brings its rent and
 ## pays its upkeep. The purse pays what it can and never goes below zero. The
-## caller writes the wallet. Returns
+## caller turns the day (`TownClock.turn`) and writes the wallet. Returns
 ##   done      true when at least one building stands
 ##   brought   material id -> units that came in
 ##   tax       copper the rent brought
@@ -258,7 +259,6 @@ static func work(wallet: TownSave) -> Dictionary:
 	wallet.purse.add(tax)
 	var paid: int = mini(upkeep, wallet.purse.copper)
 	wallet.purse.spend(paid)
-	wallet.day += 1
 	return {
 		"done": true,
 		"brought": brought,

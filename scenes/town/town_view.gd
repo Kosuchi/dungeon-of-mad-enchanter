@@ -24,6 +24,12 @@ const CELL_SIZE := 1.0
 const EYE_HEIGHT := 1.6
 const WALL_HEIGHT := 2.6
 const ROOF_HEIGHT := 0.35
+## The trade sign over a door: a board with the trade's mark, under the name.
+const SIGN_SIZE := 0.40
+const SIGN_HEIGHT := 1.95
+## How far beside the door the board hangs, so it never fills the view at the door.
+const SIGN_SIDE := 0.66
+const SIGN_WOOD := Color("3a2717")
 ## How many rows of a counter list show whole, so the note below stays in sight.
 const ROWS_SHOWN := 5
 
@@ -32,6 +38,8 @@ const WALL_MATERIAL := preload("res://art/town/town_wall_material.tres")
 const DOOR_MATERIAL := preload("res://art/town/town_door_material.tres")
 const WALL_SHADER := preload("res://scenes/exploration/shaders/town_wall.gdshader")
 const ROOF_TEXTURE := preload("res://art/town/roof.jpg")
+## The mark each trade hangs over its door.
+const TRADE_SIGNS := preload("res://scenes/town/trade_signs.gd")
 ## One tint a building, so neighbouring houses read apart on the street.
 const TINTS := [
 	Color(1.0, 0.97, 0.90),
@@ -52,6 +60,12 @@ const TINTS := [
 @onready var _service_title: Label = %ServiceTitle
 @onready var _service_line: Label = %ServiceLine
 @onready var _act_button: Button = %Act
+## The counter's second action: a shift, a drill or a wager.
+@onready var _act2_button: Button = %Act2
+## The share of the trade, fixed on the counter above its goods.
+@onready var _share_row: HBoxContainer = %ShareRow
+@onready var _share_label: Label = %ShareLabel
+@onready var _share_button: Button = %ShareBuy
 @onready var _goods: VBoxContainer = %Goods
 @onready var _goods_scroll: ScrollContainer = %GoodsScroll
 @onready var _service_note: Label = %ServiceNote
@@ -74,6 +88,9 @@ var _woods_mode := false
 var wallet := TownSave.new()
 var _shop: Shop = null
 var _building := -1
+## The trade whose share the counter is offering, or -1 for a counter that is no
+## trade.
+var _share_kind := -1
 var _visits := 0
 var _rng := RandomNumberGenerator.new()
 ## The gate cell that already sent the party into the dungeon, so standing on it
@@ -106,6 +123,8 @@ func _ready() -> void:
 	_read_wallet()
 	_purse_label.text = wallet.purse.text()
 	_act_button.pressed.connect(_act)
+	_act2_button.pressed.connect(_act2)
+	_share_button.pressed.connect(_buy_share)
 	visibility_changed.connect(_on_visibility_changed)
 	_build_directory()
 	_close_service()
@@ -376,12 +395,21 @@ func _open_service(index: int) -> void:
 	_service.visible = true
 	_service_title.text = "%s - %s" % [building["name"], building["keeper"]]
 	_service_line.text = String(building["line"])
+	# The docks run the town clock: a shift is a day, the day turns, and the trades
+	# pay. The line says so, and a new shift comes after a trip below.
+	if int(building["kind"]) == TownMap.Kind.DOCKS:
+		var clock_line := (
+			"\nDay %d. A shift is a day of work: the clock turns and the shops pay your shares."
+			+ " A new shift comes after a trip to the dungeon."
+		)
+		_service_line.text += clock_line % (wallet.day + 1)
 	_service_note.text = ""
 	var action := TownService.action(int(building["kind"]))
 	_act_button.visible = action != ""
 	_act_button.text = action
 	# A grey from the hall does not follow to the next counter.
 	_act_button.disabled = false
+	_name_second(int(building["kind"]))
 	if int(building["kind"]) == TownMap.Kind.CITY_HALL:
 		_hall_visit()
 	if int(building["kind"]) == TownMap.Kind.MARKET:
@@ -444,8 +472,10 @@ func _open_frontier() -> void:
 	# Every short row of the list starts in sight, so nothing scrolls the town away.
 	_goods_scroll.scroll_vertical = 0
 	_act_button.visible = false
+	_act2_button.visible = false
 	_shop = null
 	_building = -1
+	_show_share(-1)
 	if not wallet.deed:
 		_service_line.text = "The council has not granted this ground. Do a job at the city hall, then come back."
 		_service_note.text = ""
@@ -656,9 +686,57 @@ func _fill_goods() -> void:
 			sell.disabled = paid <= 0
 			sell.pressed.connect(_sell.bind(i))
 			sell_row.add_child(sell)
+	# The share of the trade sits on the counter itself, above the goods, so it is
+	# seen at once and the goods still open at the top of the list.
+	if _shop != null and _building >= 0:
+		_show_share(int(map.building(_building)["kind"]))
+	else:
+		_show_share(-1)
 	# An empty list keeps the note close; a stocked one shows its first rows whole.
 	_goods_scroll.custom_minimum_size.y = 0.0 if stock.is_empty() else _rows_height(ROWS_SHOWN)
 	_purse_label.text = wallet.purse.text()
+
+
+## The share of the trade, on the counter above its goods. A party never owns more
+## than half of a business (PLAN.md, M4). A counter that is no trade hides it.
+func _show_share(kind: int) -> void:
+	_share_kind = kind if Enterprise.can_invest(kind) else -1
+	_share_row.visible = _share_kind >= 0
+	if _share_kind < 0:
+		return
+	var have := Enterprise.owned(wallet.shares, kind)
+	if have > 0:
+		_share_label.text = "Your share: %d%%, pays %s a day." % [
+			have, Treasure.coins_text(Enterprise.day_pay(wallet.shares, kind)),
+		]
+	else:
+		var tenth := Enterprise.day_pay({str(kind): Enterprise.STEP}, kind)
+		_share_label.text = "A tenth of the trade pays %s a day." % Treasure.coins_text(tenth)
+	_share_button.text = "Buy %d%%" % Enterprise.STEP
+	_share_button.disabled = not Enterprise.can_buy(wallet.shares, kind, wallet.purse)
+	_share_button.tooltip_text = "A tenth costs %s, and half is the most you may own." % Treasure.coins_text(
+		Enterprise.step_price(kind)
+	)
+
+
+## The counter's share button: buys a tenth of the trade whose counter is open.
+func _buy_share() -> void:
+	if _share_kind >= 0:
+		_invest(_share_kind)
+
+
+## Buys a tenth of the trade whose counter stands open.
+func _invest(kind: int) -> void:
+	var result := Enterprise.buy(
+		wallet.shares, wallet.purse, kind, String(map.building(_building)["name"])
+	)
+	if not bool(result.get("done", false)):
+		_service_note.text = "The purse is short, or you already own half the trade."
+		return
+	_write_wallet()
+	_service_note.text = String(result["text"])
+	message.emit(_service_note.text, MessageLog.Kind.SYSTEM)
+	_fill_goods()
 
 
 ## The height that shows `count` whole rows of the counter list, separations
@@ -733,6 +811,7 @@ func _close_service() -> void:
 	_service.visible = false
 	_shop = null
 	_building = -1
+	_show_share(-1)
 
 
 func _buy(item: ItemData) -> void:
@@ -800,6 +879,108 @@ func _act() -> void:
 	if said != "":
 		_service_note.text = said
 		message.emit(said, MessageLog.Kind.INFO)
+
+
+## The counter's second action, which is not about buying: a shift at the docks, a
+## drill at the armoury or a wager at the tavern.
+func _act2() -> void:
+	if _building < 0 or _shop == null:
+		return
+	match int(map.building(_building)["kind"]):
+		TownMap.Kind.DOCKS:
+			_work_shift()
+		TownMap.Kind.ARMOURY:
+			_train_party()
+		TownMap.Kind.TAVERN:
+			_lay_wager()
+
+
+## One shift on the quay: the coin comes in and the day's shift is spent.
+func _work_shift() -> void:
+	var result := TownService.work(wallet, _rng.randi_range(1, TownService.SHIFT_RANGE))
+	_service_note.text = String(result["text"])
+	if not bool(result.get("done", false)):
+		return
+	_write_wallet()
+	message.emit(_service_note.text, MessageLog.Kind.SYSTEM)
+	_refresh_action2()
+
+
+## A day's drill: the party pays, and every hero gets a guard of 1 armour class
+## that holds until the next fight.
+func _train_party() -> void:
+	var save := SaveGame.new()
+	save.load_party(party_path)
+	if save.status != SaveGame.Status.OK or save.members.is_empty():
+		_service_note.text = "There is no party here to train."
+		return
+	if TownService.drilled(save.members):
+		_service_note.text = "The party is already drilled. The drill holds until the next fight."
+		return
+	var cost := TownService.cost2(TownMap.Kind.ARMOURY, save.members.size())
+	if not wallet.purse.spend(cost):
+		_service_note.text = "That costs %s. The purse is short." % Treasure.coins_text(cost)
+		return
+	for hero in save.members:
+		hero.guard = maxi(hero.guard, TownService.TRAIN_GUARD)
+	SaveGame.save_party(save.members, party_path)
+	_write_wallet()
+	_service_note.text = (
+		"The drill sergeant works the party until it stands straight. Each hero gets "
+		+ "+%d armour class until the next fight. You pay %s." % [
+			TownService.TRAIN_GUARD, Treasure.coins_text(cost),
+		]
+	)
+	message.emit(_service_note.text, MessageLog.Kind.SYSTEM)
+	_refresh_action2()
+
+
+## One throw of the tavern's dice: a gold piece on the table, and the Kettle pays
+## out on 15 or better.
+func _lay_wager() -> void:
+	var result := TownService.wager(wallet, _rng.randi_range(1, 20))
+	_service_note.text = String(result["text"])
+	if not bool(result.get("done", false)):
+		return
+	_write_wallet()
+	message.emit(_service_note.text, MessageLog.Kind.SYSTEM)
+	_refresh_action2()
+
+
+## True when the counter's second action cannot be taken: no shift left, no party
+## to train, or a purse too light for the price.
+func _second_blocked(kind: int) -> bool:
+	if TownService.action2(kind) == "":
+		return true
+	if kind == TownMap.Kind.DOCKS:
+		return not TownService.can_work(wallet)
+	return wallet.purse.copper < TownService.cost2(kind, _party_size())
+
+
+## How many heroes the party file holds. 0 when it cannot be read.
+func _party_size() -> int:
+	var save := SaveGame.new()
+	save.load_party(party_path)
+	if save.status != SaveGame.Status.OK:
+		return 0
+	return save.members.size()
+
+
+## The second action's label, its tip and whether it may be taken yet.
+func _name_second(kind: int) -> void:
+	var second := TownService.action2(kind)
+	_act2_button.visible = second != ""
+	_act2_button.text = second
+	_act2_button.tooltip_text = TownService.second_tip(kind)
+	_act2_button.disabled = _second_blocked(kind)
+
+
+## After an action the coin and the buttons change, so the counter is filled again.
+func _refresh_action2() -> void:
+	_purse_label.text = wallet.purse.text()
+	var kind := -1 if _building < 0 else int(map.building(_building)["kind"])
+	_name_second(kind)
+	_fill_goods()
 
 
 ## Takes the notice on the board. The pay waits for the next visit.
@@ -987,8 +1168,9 @@ func _add_building(building: Dictionary, index: int) -> void:
 	_add_door(building)
 
 
-## The door leaf stands on the wall face that looks at the doorstep, and the sign
-## above it faces the street so the party can read what it is about to enter.
+## The door leaf stands on the wall face that looks at the doorstep, the trade's
+## mark hangs over it and the name above that, so the party can read what it is
+## about to enter.
 func _add_door(building: Dictionary) -> void:
 	var door: Vector2i = building["door"]
 	var rect: Rect2i = building["rect"]
@@ -1004,7 +1186,7 @@ func _add_door(building: Dictionary) -> void:
 	sign.modulate = Color(1.0, 0.92, 0.62)
 	sign.outline_size = 10
 	sign.double_sided = false
-	sign.position = Vector3(door.x + 0.5, 2.15, door.y + 0.5) + Vector3(normal.x, 0.0, normal.y) * 0.46
+	sign.position = Vector3(door.x + 0.5, 2.40, door.y + 0.5) + Vector3(normal.x, 0.0, normal.y) * 0.46
 	sign.rotation.y = atan2(float(-normal.x), float(-normal.y))
 	_world.add_child(sign)
 
@@ -1017,6 +1199,50 @@ func _add_door(building: Dictionary) -> void:
 	if normal.x != 0:
 		leaf.rotation.y = PI / 2
 	_world.add_child(leaf)
+
+	_add_trade_sign(building, normal)
+
+
+## The mark of the trade on a board beside the door, so the smith, the general
+## store and the rest read apart from the street and not only from their names.
+## The mark is a small picture with a nearest filter, so its pixels stay square.
+func _add_trade_sign(building: Dictionary, normal: Vector2i) -> void:
+	var door: Vector2i = building["door"]
+	# Along the wall, so the board hangs beside the door and not over it.
+	var side := Vector2i(-normal.y, normal.x)
+	var spot := Vector3(
+		door.x + 0.5 + side.x * SIGN_SIDE,
+		SIGN_HEIGHT,
+		door.y + 0.5 + side.y * SIGN_SIDE,
+	)
+	var face := spot + Vector3(normal.x, 0.0, normal.y) * 0.46
+	# The readable side looks along the wall face, at the party on the street.
+	var turn := atan2(float(-normal.x), float(-normal.y))
+
+	var board := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(SIGN_SIZE, SIGN_SIZE, 0.05)
+	board.mesh = box
+	board.material_override = _flat(SIGN_WOOD)
+	board.position = face
+	board.rotation.y = turn
+	_world.add_child(board)
+
+	var mark := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(SIGN_SIZE * 0.86, SIGN_SIZE * 0.86)
+	mark.mesh = quad
+	var ink := StandardMaterial3D.new()
+	ink.albedo_texture = TRADE_SIGNS.texture(int(building["kind"]))
+	ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	# A sign is read from the street, and from both ends of it.
+	ink.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mark.material_override = ink
+	mark.position = face - Vector3(normal.x, 0.0, normal.y) * 0.04
+	mark.rotation.y = turn
+	_world.add_child(mark)
 
 
 ## The town wall: a stone block on every border cell that faces the street, so the

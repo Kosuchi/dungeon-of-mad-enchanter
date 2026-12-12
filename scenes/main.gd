@@ -98,12 +98,18 @@ func _on_town_gate() -> void:
 	var wallet := TownSave.new()
 	wallet.load_town(view.town_path)
 	# A trip below is a day of work at the frontier: the store fills and the rent
-	# comes in, less the upkeep of every building that stands.
+	# comes in, less the upkeep of every building that stands. The clock turns the
+	# day, whether a building stands or not, and pays the party its share of every
+	# trade it has put coin into. A new day means a new shift at the docks.
 	var work := Frontier.work(wallet)
+	var turned := TownClock.turn(wallet)
+	wallet.shifts = 0
+	wallet.write(view.town_path)
+	view.refresh_wallet()
 	if bool(work.get("done", false)):
-		wallet.write(view.town_path)
-		view.refresh_wallet()
 		_log.add_line(String(work.get("text", "")), MessageLog.Kind.INFO)
+	if String(turned.get("text", "")) != "":
+		_log.add_line(String(turned.get("text", "")), MessageLog.Kind.INFO)
 	var said := Frontier.pointer(wallet)
 	if said != "":
 		_log.add_line(said, MessageLog.Kind.INFO)

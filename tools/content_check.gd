@@ -30,7 +30,7 @@ func _run() -> void:
 	_int(ancestries.size(), 6, "six ancestries load")
 	_int(backgrounds.size(), 8, "eight backgrounds load")
 	_int(classes.size(), 12, "twelve classes load")
-	_int(weapons.size(), 10, "ten weapons load")
+	_int(weapons.size(), 13, "thirteen weapons load")
 	_expect(ancestries[0] != null and ancestries[0].display_name != "", "an ancestry carries a name")
 	_expect(backgrounds[0] != null and backgrounds[0].boosts.size() == 2, "a background carries two boosts")
 	_expect(classes[0] != null and classes[0].hit_points > 0, "a class carries hit points")
